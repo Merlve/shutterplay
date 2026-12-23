@@ -9,13 +9,16 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import dev.jdtech.jellyfin.core.presentation.theme.LocalUseSystemFont
 import dev.jdtech.jellyfin.core.presentation.theme.Spacings
 
 @Composable
 fun FindroidTheme(
     darkTheme: Boolean? = isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
+    useSystemFont: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val darkTheme = darkTheme ?: isSystemInDarkTheme()
@@ -28,11 +31,13 @@ fun FindroidTheme(
             darkTheme -> darkScheme
             else -> lightScheme
         }
+    val typography = remember(useSystemFont) { appTypography(useSystemFont) }
 
-    MaterialTheme(colorScheme = colorScheme, typography = Typography, shapes = shapes) {
+    MaterialTheme(colorScheme = colorScheme, typography = typography, shapes = shapes) {
         CompositionLocalProvider(
             LocalContentColor provides contentColorFor(MaterialTheme.colorScheme.background),
             LocalSpacings provides Spacings,
+            LocalUseSystemFont provides useSystemFont,
         ) {
             content()
         }

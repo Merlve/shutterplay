@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ce_welcome">Tervetuloa Ephyraan</string>
-    <string name="ce_welcome_text">Ephyra on kolmannen osapuolen Jellyfin-asiakasohjelma. Ephyra ei itsessään sisällä mitään mediaa.\n\nKäyttääksesi tätä sovellusta tarvitset oman Jellyfin-palvelimen.</string>
+    <string name="ce_welcome">Tervetuloa ShutterPlayan</string>
+    <string name="ce_welcome_text">ShutterPlay on kolmannen osapuolen Jellyfin-asiakasohjelma. ShutterPlay ei itsessään sisällä mitään mediaa.\n\nKäyttääksesi tätä sovellusta tarvitset oman Jellyfin-palvelimen.</string>
     <string name="ce_users_sign_in">Kirjaudu sisään</string>
     <string name="ce_users_other_on_server">Muut käyttäjät palvelimella %s</string>
     <string name="ce_users_switch_server">Vaihda palvelinta</string>

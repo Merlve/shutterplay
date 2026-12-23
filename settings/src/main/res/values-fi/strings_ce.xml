@@ -109,7 +109,7 @@
     <string name="pref_tv_theme_music_summary">Soita sarjan tunnuskappale hiljaa sen sivulla, jos palvelimella on sellainen</string>
     <string name="home_rows">Etusivun rivit</string>
     <string name="home_rows_summary">Valitse, mitkä rivit etusivulla näytetään ja missä järjestyksessä</string>
-    <string name="ce_permission_local_network_rationale">Ephyra tarvitsee pääsyn paikallisverkkoosi löytääkseen Jellyfin-palvelimesi ja muodostaakseen siihen yhteyden. Etäpalvelimiin tämä ei vaikuta.</string>
+    <string name="ce_permission_local_network_rationale">ShutterPlay tarvitsee pääsyn paikallisverkkoosi löytääkseen Jellyfin-palvelimesi ja muodostaakseen siihen yhteyden. Etäpalvelimiin tämä ei vaikuta.</string>
     <string name="pref_show_favorites_tab">Suosikit-navigointivälilehti</string>
     <string name="pref_show_favorites_tab_summary">Näytä Suosikit-välilehti navigointipalkissa</string>
     <string name="about_section_app">Sovellus</string>
@@ -273,4 +273,6 @@
     <string name="ce_pref_poster_size">Julisteen koko</string>
     <string name="ce_poster_size_small">Pieni</string>
     <string name="ce_poster_size_medium">Keskikokoinen</string>
+    <string name="ce_pref_use_system_font">Käytä järjestelmän fonttia</string>
+    <string name="ce_pref_use_system_font_summary">Käytä laitteesi fonttia sovelluksen oman fontin sijaan</string>
 </resources>

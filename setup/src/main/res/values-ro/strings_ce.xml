@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ce_welcome">Bun venit în Ephyra</string>
-    <string name="ce_welcome_text">Ephyra este un client terț pentru Jellyfin. Ephyra în sine nu conține niciun conținut media.\n\nPentru a folosi acest client, trebuie să găzduiești propriul server Jellyfin.</string>
+    <string name="ce_welcome">Bun venit în ShutterPlay</string>
+    <string name="ce_welcome_text">ShutterPlay este un client terț pentru Jellyfin. ShutterPlay în sine nu conține niciun conținut media.\n\nPentru a folosi acest client, trebuie să găzduiești propriul server Jellyfin.</string>
     <string name="ce_users_sign_in">Autentificare</string>
     <string name="ce_users_other_on_server">Alți utilizatori pe %s</string>
     <string name="ce_users_switch_server">Schimbă serverul</string>

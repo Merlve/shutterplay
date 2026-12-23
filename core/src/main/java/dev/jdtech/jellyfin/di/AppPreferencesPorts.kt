@@ -229,6 +229,9 @@ class AppPreferencesInterfaceSettings @Inject constructor(private val preference
 
     override val posterSize: Flow<PosterSize>
         get() = preferences.observe(preferences.posterSize).map(PosterSize::fromStored)
+
+    override val useSystemFont: Flow<Boolean>
+        get() = preferences.observe(preferences.useSystemFont)
 }
 
 /** #969: [DetailPageSettings] from the detail page preferences, read on every call. */

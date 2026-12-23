@@ -109,7 +109,7 @@
     <string name="pref_tv_theme_music_summary">Mallaŭte ludi la temomelodion de serio sur ĝia paĝo, se la servilo havas ĝin</string>
     <string name="home_rows">Vicoj de Hejmo</string>
     <string name="home_rows_summary">Elekti, kiujn vicojn Hejmo montras kaj en kiu ordo</string>
-    <string name="ce_permission_local_network_rationale">Ephyra bezonas aliron al via loka reto por trovi vian Jellyfin-servilon kaj konektiĝi al ĝi. Tio ne tuŝas forajn servilojn.</string>
+    <string name="ce_permission_local_network_rationale">ShutterPlay bezonas aliron al via loka reto por trovi vian Jellyfin-servilon kaj konektiĝi al ĝi. Tio ne tuŝas forajn servilojn.</string>
     <string name="pref_show_favorites_tab">Langeto Favoritoj en la navigado</string>
     <string name="pref_show_favorites_tab_summary">Montri la langeton Favoritoj en la naviga breto</string>
     <string name="about_section_app">Aplikaĵo</string>
@@ -273,4 +273,6 @@
     <string name="ce_pref_poster_size">Grando de afiŝoj</string>
     <string name="ce_poster_size_small">Malgranda</string>
     <string name="ce_poster_size_medium">Meza</string>
+    <string name="ce_pref_use_system_font">Uzi sisteman tiparon</string>
+    <string name="ce_pref_use_system_font_summary">Uzi la tiparon de via aparato anstataŭ la ekrana tiparo de la apo</string>
 </resources>

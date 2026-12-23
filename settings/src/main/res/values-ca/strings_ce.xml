@@ -109,7 +109,7 @@
     <string name="pref_tv_theme_music_summary">Reprodueix en veu baixa la cançó de tema d\'una sèrie a la seva pàgina, si el servidor en té</string>
     <string name="home_rows">Files de l\'inici</string>
     <string name="home_rows_summary">Tria quines files mostra l\'inici i en quin ordre</string>
-    <string name="ce_permission_local_network_rationale">Ephyra necessita accés a la teva xarxa local per trobar el teu servidor Jellyfin i connectar-s\'hi. Els servidors remots no es veuen afectats.</string>
+    <string name="ce_permission_local_network_rationale">ShutterPlay necessita accés a la teva xarxa local per trobar el teu servidor Jellyfin i connectar-s\'hi. Els servidors remots no es veuen afectats.</string>
     <string name="pref_show_favorites_tab">Pestanya de navegació Preferits</string>
     <string name="pref_show_favorites_tab_summary">Mostra la pestanya Preferits a la barra de navegació</string>
     <string name="about_section_app">Aplicació</string>
@@ -273,4 +273,6 @@
     <string name="ce_pref_poster_size">Mida del cartell</string>
     <string name="ce_poster_size_small">Petit</string>
     <string name="ce_poster_size_medium">Mitjà</string>
+    <string name="ce_pref_use_system_font">Usa el tipus de lletra del sistema</string>
+    <string name="ce_pref_use_system_font_summary">Fes servir el tipus de lletra del dispositiu en lloc del tipus de lletra de pantalla de l\'aplicació</string>
 </resources>

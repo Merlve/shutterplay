@@ -109,7 +109,7 @@
     <string name="pref_tv_theme_music_summary">Reproducir en voz baja la sintonía de una serie en su página, si el servidor la tiene</string>
     <string name="home_rows">Filas de Inicio</string>
     <string name="home_rows_summary">Elige qué filas muestra Inicio y en qué orden</string>
-    <string name="ce_permission_local_network_rationale">Ephyra necesita acceso a tu red local para encontrar tu servidor de Jellyfin y conectarse a él. Los servidores remotos no se ven afectados.</string>
+    <string name="ce_permission_local_network_rationale">ShutterPlay necesita acceso a tu red local para encontrar tu servidor de Jellyfin y conectarse a él. Los servidores remotos no se ven afectados.</string>
     <string name="pref_show_favorites_tab">Pestaña de navegación Favoritos</string>
     <string name="pref_show_favorites_tab_summary">Mostrar la pestaña Favoritos en la barra de navegación</string>
     <string name="about_section_app">App</string>
@@ -273,4 +273,6 @@
     <string name="ce_pref_poster_size">Tamaño del póster</string>
     <string name="ce_poster_size_small">Pequeño</string>
     <string name="ce_poster_size_medium">Mediano</string>
+    <string name="ce_pref_use_system_font">Usar fuente del sistema</string>
+    <string name="ce_pref_use_system_font_summary">Usar la fuente de tu dispositivo en lugar de la fuente de pantalla de la aplicación</string>
 </resources>

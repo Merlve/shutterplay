@@ -97,7 +97,10 @@ class MainActivity : AppCompatActivity() {
                     )
                 }
 
-            FindroidTheme(dynamicColor = state.isDynamicColors) {
+            FindroidTheme(
+                dynamicColor = state.isDynamicColors,
+                useSystemFont = state.useSystemFont,
+            ) {
                 if (!state.isLoading) {
                     CompositionLocalProvider(
                         LocalSpoilers provides Spoilers(state.hideSpoilers),

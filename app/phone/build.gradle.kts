@@ -65,7 +65,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "nl.midasvo.findroid.ce"
+        applicationId = "app.shutterplay.android"
         minSdk = Versions.PHONE_MIN_SDK
         targetSdk = Versions.TARGET_SDK
 
@@ -160,9 +160,9 @@ androidComponents {
                 output.filters
                     .firstOrNull { it.filterType == FilterConfiguration.FilterType.ABI }
                     ?.identifier
-            // CE-owned: "ephyra-" so the APKs carry the app name, not upstream's.
+            // CE-owned: "shutterplay-" so the APKs carry the app name, not upstream's.
             output.outputFileName.set(
-                "ephyra-v${output.versionName.get()}-${variant.flavorName}-$abi.apk",
+                "shutterplay-v${output.versionName.get()}-${variant.flavorName}-$abi.apk",
             )
         }
     }

@@ -109,7 +109,7 @@
     <string name="pref_tv_theme_music_summary">Spela en series temalåt tyst på dess sida, om servern har en</string>
     <string name="home_rows">Rader på startsidan</string>
     <string name="home_rows_summary">Välj vilka rader startsidan visar och i vilken ordning</string>
-    <string name="ce_permission_local_network_rationale">Ephyra behöver åtkomst till ditt lokala nätverk för att hitta och ansluta till din Jellyfin-server. Fjärrservrar påverkas inte.</string>
+    <string name="ce_permission_local_network_rationale">ShutterPlay behöver åtkomst till ditt lokala nätverk för att hitta och ansluta till din Jellyfin-server. Fjärrservrar påverkas inte.</string>
     <string name="pref_show_favorites_tab">Navigeringsfliken Favoriter</string>
     <string name="pref_show_favorites_tab_summary">Visa fliken Favoriter i navigeringsfältet</string>
     <string name="about_section_app">App</string>
@@ -273,4 +273,6 @@
     <string name="ce_pref_poster_size">Affischstorlek</string>
     <string name="ce_poster_size_small">Liten</string>
     <string name="ce_poster_size_medium">Medel</string>
+    <string name="ce_pref_use_system_font">Använd systemtypsnitt</string>
+    <string name="ce_pref_use_system_font_summary">Använd enhetens typsnitt i stället för appens visningstypsnitt</string>
 </resources>

@@ -18,8 +18,17 @@ import dev.jdtech.jellyfin.presentation.theme.FindroidTheme
  * get it.
  */
 @Composable
-fun PlayerTheme(dynamicColor: Boolean, content: @Composable () -> Unit) {
-    FindroidTheme(darkTheme = true, dynamicColor = dynamicColor, content = content)
+fun PlayerTheme(
+    dynamicColor: Boolean,
+    useSystemFont: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    FindroidTheme(
+        darkTheme = true,
+        dynamicColor = dynamicColor,
+        useSystemFont = useSystemFont,
+        content = content,
+    )
 }
 
 /**

@@ -114,6 +114,10 @@ class PlayerActivity : BasePlayerActivity() {
         appPreferences.getValue(appPreferences.dynamicColors)
     }
 
+    private val useSystemFont: Boolean by lazy {
+        appPreferences.getValue(appPreferences.useSystemFont)
+    }
+
     lateinit var binding: ActivityPlayerBinding
     private var playerGestureHelper: PlayerGestureHelper? = null
     @Inject override lateinit var sessionStore: PlaybackSessionStore
@@ -505,7 +509,7 @@ class PlayerActivity : BasePlayerActivity() {
         if (!episodeSheetComposed) {
             episodeSheetComposed = true
             binding.episodeSheet.setContent {
-                PlayerTheme(dynamicColors) {
+                PlayerTheme(dynamicColors, useSystemFont) {
                     val seasonState by seasonViewModel.state.collectAsStateWithLifecycle()
                     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
                     val currentItem = uiState.currentItem
@@ -896,7 +900,7 @@ class PlayerActivity : BasePlayerActivity() {
         // CE (#272): the "Up next" card, over the video whether or not the controls show.
         updateUpNextCardAllowed()
         binding.upNextCard.setContent {
-            PlayerTheme(dynamicColors) {
+            PlayerTheme(dynamicColors, useSystemFont) {
                 val upNext by viewModel.upNext.collectAsStateWithLifecycle()
                 val queue by viewModel.queue.collectAsStateWithLifecycle()
                 // CE (#856): the card hides the next episode as the episode list does.
@@ -1270,7 +1274,7 @@ class PlayerActivity : BasePlayerActivity() {
                                 pickerView.isVisible = false
                             }
                         }
-                        PlayerTheme(dynamicColors) {
+                        PlayerTheme(dynamicColors, useSystemFont) {
                             PlayerQualityPicker(
                                 visibleState = qualityPickerShown,
                                 selectedBitrate = viewModel.maxBitrate,

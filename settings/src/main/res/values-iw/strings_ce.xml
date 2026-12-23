@@ -109,7 +109,7 @@
     <string name="pref_tv_theme_music_summary">השמעה שקטה של שיר הנושא של סדרה בעמוד שלה, אם יש כזה בשרת</string>
     <string name="home_rows">שורות בדף הבית</string>
     <string name="home_rows_summary">בחרו אילו שורות יוצגו בדף הבית ובאיזה סדר</string>
-    <string name="ce_permission_local_network_rationale">Ephyra זקוק לגישה לרשת המקומית שלך כדי למצוא את שרת ה-Jellyfin שלך ולהתחבר אליו. שרתים מרוחקים אינם מושפעים.</string>
+    <string name="ce_permission_local_network_rationale">ShutterPlay זקוק לגישה לרשת המקומית שלך כדי למצוא את שרת ה-Jellyfin שלך ולהתחבר אליו. שרתים מרוחקים אינם מושפעים.</string>
     <string name="pref_show_favorites_tab">לשונית ניווט מועדפים</string>
     <string name="pref_show_favorites_tab_summary">הצג את הכרטיסייה מועדפים בסרגל הניווט</string>
     <string name="about_section_app">אפליקציה</string>
@@ -275,4 +275,6 @@
     <string name="ce_pref_poster_size">גודל הפוסטר</string>
     <string name="ce_poster_size_small">קטן</string>
     <string name="ce_poster_size_medium">בינוני</string>
+    <string name="ce_pref_use_system_font">השתמש בגופן המערכת</string>
+    <string name="ce_pref_use_system_font_summary">השתמש בגופן של המכשיר שלך במקום בגופן התצוגה של האפליקציה</string>
 </resources>

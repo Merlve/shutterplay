@@ -35,15 +35,15 @@ class AboutInfoTest {
     fun `the channel follows the application ID suffix`() {
         assertEquals(
             ReleaseChannel.STABLE,
-            ReleaseChannel.fromPackageName("nl.midasvo.findroid.ce"),
+            ReleaseChannel.fromPackageName("app.shutterplay.android"),
         )
         assertEquals(
             ReleaseChannel.BETA,
-            ReleaseChannel.fromPackageName("nl.midasvo.findroid.ce.staging"),
+            ReleaseChannel.fromPackageName("app.shutterplay.android.staging"),
         )
         assertEquals(
             ReleaseChannel.DEBUG,
-            ReleaseChannel.fromPackageName("nl.midasvo.findroid.ce.debug"),
+            ReleaseChannel.fromPackageName("app.shutterplay.android.debug"),
         )
     }
 

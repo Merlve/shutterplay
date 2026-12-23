@@ -109,7 +109,7 @@
     <string name="pref_tv_theme_music_summary">Phát nhỏ bài hát chủ đề của loạt phim trên trang của nó, nếu máy chủ có</string>
     <string name="home_rows">Các hàng ở Trang chủ</string>
     <string name="home_rows_summary">Chọn các hàng hiển thị ở Trang chủ và thứ tự của chúng</string>
-    <string name="ce_permission_local_network_rationale">Ephyra cần quyền truy cập mạng cục bộ để tìm và kết nối với máy chủ Jellyfin của bạn. Máy chủ từ xa không bị ảnh hưởng.</string>
+    <string name="ce_permission_local_network_rationale">ShutterPlay cần quyền truy cập mạng cục bộ để tìm và kết nối với máy chủ Jellyfin của bạn. Máy chủ từ xa không bị ảnh hưởng.</string>
     <string name="pref_show_favorites_tab">Thẻ điều hướng Mục yêu thích</string>
     <string name="pref_show_favorites_tab_summary">Hiển thị thẻ Mục yêu thích ở thanh điều hướng</string>
     <string name="about_section_app">Ứng dụng</string>
@@ -271,4 +271,6 @@
     <string name="ce_pref_poster_size">Kích thước poster</string>
     <string name="ce_poster_size_small">Nhỏ</string>
     <string name="ce_poster_size_medium">Vừa</string>
+    <string name="ce_pref_use_system_font">Dùng phông chữ hệ thống</string>
+    <string name="ce_pref_use_system_font_summary">Sử dụng phông chữ của thiết bị thay cho phông chữ hiển thị của ứng dụng</string>
 </resources>

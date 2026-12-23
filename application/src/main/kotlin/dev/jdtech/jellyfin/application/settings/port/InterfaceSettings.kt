@@ -27,4 +27,7 @@ interface InterfaceSettings {
 
     /** How large the posters on Home and in the library grids are (#1240). */
     val posterSize: Flow<PosterSize>
+
+    /** Whether to use the device system font instead of the bundled display font. */
+    val useSystemFont: Flow<Boolean>
 }

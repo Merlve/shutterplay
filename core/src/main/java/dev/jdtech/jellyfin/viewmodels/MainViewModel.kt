@@ -193,6 +193,7 @@ constructor(
                     interfaceSettings.hideSpoilers,
                     interfaceSettings.sideBackdrop,
                     interfaceSettings.posterSize,
+                    interfaceSettings.useSystemFont,
                 ) { values ->
                     val flags = values[0] as SetupFlags
                     val dynamicColors = values[1] as Boolean
@@ -202,6 +203,7 @@ constructor(
                     val hideSpoilers = values[5] as Boolean
                     val sideBackdrop = values[6] as Boolean
                     val posterSize = values[7] as PosterSize
+                    val useSystemFont = values[8] as Boolean
                     MainState(
                         isLoading = false,
                         isDynamicColors = dynamicColors,
@@ -214,6 +216,7 @@ constructor(
                         hideSpoilers = hideSpoilers,
                         sideBackdrop = sideBackdrop,
                         posterSize = posterSize,
+                        useSystemFont = useSystemFont,
                     )
                 }
                 .collect { mainState -> _state.emit(mainState) }
@@ -243,6 +246,8 @@ data class MainState(
     val sideBackdrop: Boolean = false,
     /** CE (#1240): how large the posters on Home and in the library grids are. */
     val posterSize: PosterSize = PosterSize.MEDIUM,
+    /** Whether to use the device system font instead of the bundled display font. */
+    val useSystemFont: Boolean = false,
 )
 
 /**

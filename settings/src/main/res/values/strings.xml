@@ -229,7 +229,7 @@
     <string name="home_rows">Home rows</string>
     <string name="home_rows_summary">Choose which rows Home shows, and in what order</string>
     <!-- CE (#172) -->
-    <string name="ce_permission_local_network_rationale">Ephyra needs access to your local network to find and connect to your Jellyfin server. Remote servers are not affected.</string>
+    <string name="ce_permission_local_network_rationale">ShutterPlay needs access to your local network to find and connect to your Jellyfin server. Remote servers are not affected.</string>
     <!-- CE (#188) -->
     <string name="pref_show_favorites_tab">Favorites navigation tab</string>
     <string name="pref_show_favorites_tab_summary">Show the Favorites tab in the navigation bar</string>
@@ -365,6 +365,8 @@
     <string name="ce_pref_poster_size">Poster size</string>
     <string name="ce_poster_size_small">Small</string>
     <string name="ce_poster_size_medium">Medium</string>
+    <string name="ce_pref_use_system_font">Use system font</string>
+    <string name="ce_pref_use_system_font_summary">Use your device\'s font instead of the app\'s display font</string>
     <!-- CE (#618) -->
     <string name="ce_pref_hide_spoilers">Hide spoilers</string>
     <string name="ce_pref_hide_spoilers_summary">Blur the image and hide the title and overview of episodes you haven\'t watched. Press and hold one to reveal it</string>

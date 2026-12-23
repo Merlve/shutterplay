@@ -109,7 +109,7 @@
     <string name="pref_tv_theme_music_summary">Redă încet melodia temă a unui serial pe pagina sa, dacă serverul are una</string>
     <string name="home_rows">Rândurile paginii principale</string>
     <string name="home_rows_summary">Alege ce rânduri afișează pagina principală și în ce ordine</string>
-    <string name="ce_permission_local_network_rationale">Ephyra are nevoie de acces la rețeaua locală pentru a găsi serverul tău Jellyfin și a se conecta la el. Serverele la distanță nu sunt afectate.</string>
+    <string name="ce_permission_local_network_rationale">ShutterPlay are nevoie de acces la rețeaua locală pentru a găsi serverul tău Jellyfin și a se conecta la el. Serverele la distanță nu sunt afectate.</string>
     <string name="pref_show_favorites_tab">Fila de navigare Favorite</string>
     <string name="pref_show_favorites_tab_summary">Afișează fila Favorite în bara de navigare</string>
     <string name="about_section_app">Aplicație</string>
@@ -275,4 +275,6 @@
     <string name="ce_pref_poster_size">Dimensiunea posterelor</string>
     <string name="ce_poster_size_small">Mic</string>
     <string name="ce_poster_size_medium">Mediu</string>
+    <string name="ce_pref_use_system_font">Folosește fontul sistemului</string>
+    <string name="ce_pref_use_system_font_summary">Folosește fontul dispozitivului în locul fontului de afișare al aplicației</string>
 </resources>

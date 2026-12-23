@@ -109,7 +109,7 @@
     <string name="pref_tv_theme_music_summary">Speel op de pagina van een serie zachtjes de titelsong af, als de server er een heeft</string>
     <string name="home_rows">Rijen op Home</string>
     <string name="home_rows_summary">Kies welke rijen Home toont, en in welke volgorde</string>
-    <string name="ce_permission_local_network_rationale">Ephyra heeft toegang tot je lokale netwerk nodig om je Jellyfin-server te vinden en er verbinding mee te maken. Externe servers merken hier niets van.</string>
+    <string name="ce_permission_local_network_rationale">ShutterPlay heeft toegang tot je lokale netwerk nodig om je Jellyfin-server te vinden en er verbinding mee te maken. Externe servers merken hier niets van.</string>
     <string name="pref_show_favorites_tab">Navigatietab Favorieten</string>
     <string name="pref_show_favorites_tab_summary">Toon het tabblad Favorieten in de navigatiebalk</string>
     <string name="about_section_app">App</string>
@@ -273,4 +273,6 @@
     <string name="ce_pref_poster_size">Postergrootte</string>
     <string name="ce_poster_size_small">Klein</string>
     <string name="ce_poster_size_medium">Gemiddeld</string>
+    <string name="ce_pref_use_system_font">Systeemlettertype gebruiken</string>
+    <string name="ce_pref_use_system_font_summary">Gebruik het lettertype van je apparaat in plaats van het weergavelettertype van de app</string>
 </resources>

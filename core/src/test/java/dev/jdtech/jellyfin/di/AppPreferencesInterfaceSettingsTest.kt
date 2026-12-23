@@ -39,4 +39,13 @@ class AppPreferencesInterfaceSettingsTest {
 
         assertEquals(PosterSize.MEDIUM, settings.posterSize.first())
     }
+
+    @Test
+    fun `use system font is false by default and reads its preference`() = runTest {
+        assertEquals(false, settings.useSystemFont.first())
+
+        stored.edit().putBoolean("pref_use_system_font", true).commit()
+
+        assertEquals(true, settings.useSystemFont.first())
+    }
 }

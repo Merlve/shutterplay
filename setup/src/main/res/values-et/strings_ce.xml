@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ce_welcome">Tere tulemast Ephyrasse</string>
-    <string name="ce_welcome_text">Ephyra on Jellyfini kolmanda osapoole klient. Ephyra ise ei sisalda mingit meediat.\n\nSelle kliendi kasutamiseks pead majutama oma Jellyfini serverit.</string>
+    <string name="ce_welcome">Tere tulemast ShutterPlaysse</string>
+    <string name="ce_welcome_text">ShutterPlay on Jellyfini kolmanda osapoole klient. ShutterPlay ise ei sisalda mingit meediat.\n\nSelle kliendi kasutamiseks pead majutama oma Jellyfini serverit.</string>
     <string name="ce_users_sign_in">Logi sisse</string>
     <string name="ce_users_other_on_server">Teised kasutajad serveris %s</string>
     <string name="ce_users_switch_server">Vaheta serverit</string>

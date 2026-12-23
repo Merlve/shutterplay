@@ -109,7 +109,7 @@
     <string name="pref_tv_theme_music_summary">Sunucuda varsa, dizinin sayfasında tema şarkısını kısık sesle çal</string>
     <string name="home_rows">Ana sayfa satırları</string>
     <string name="home_rows_summary">Ana sayfada hangi satırların hangi sırayla gösterileceğini seçin</string>
-    <string name="ce_permission_local_network_rationale">Ephyra\'nın Jellyfin sunucunuzu bulup ona bağlanabilmesi için yerel ağınıza erişmesi gerekir. Uzak sunucular etkilenmez.</string>
+    <string name="ce_permission_local_network_rationale">ShutterPlay\'nın Jellyfin sunucunuzu bulup ona bağlanabilmesi için yerel ağınıza erişmesi gerekir. Uzak sunucular etkilenmez.</string>
     <string name="pref_show_favorites_tab">Favoriler gezinme sekmesi</string>
     <string name="pref_show_favorites_tab_summary">Gezinme çubuğunda Favoriler sekmesini göster</string>
     <string name="about_section_app">Uygulama</string>
@@ -273,4 +273,6 @@
     <string name="ce_pref_poster_size">Poster boyutu</string>
     <string name="ce_poster_size_small">Küçük</string>
     <string name="ce_poster_size_medium">Orta</string>
+    <string name="ce_pref_use_system_font">Sistem yazı tipini kullan</string>
+    <string name="ce_pref_use_system_font_summary">Uygulamanın ekran yazı tipi yerine cihazınızın yazı tipini kullanın</string>
 </resources>

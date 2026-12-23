@@ -109,7 +109,7 @@
     <string name="pref_tv_theme_music_summary">Spel temasongen til ein serie stille på sida hans, om tenaren har ein</string>
     <string name="home_rows">Rader på startsida</string>
     <string name="home_rows_summary">Vel kva rader startsida viser, og i kva rekkjefølgje</string>
-    <string name="ce_permission_local_network_rationale">Ephyra treng tilgang til det lokale nettverket ditt for å finne og kople til Jellyfin-tenaren din. Eksterne tenarar blir ikkje påverka.</string>
+    <string name="ce_permission_local_network_rationale">ShutterPlay treng tilgang til det lokale nettverket ditt for å finne og kople til Jellyfin-tenaren din. Eksterne tenarar blir ikkje påverka.</string>
     <string name="pref_show_favorites_tab">Navigasjonsfana Favorittar</string>
     <string name="pref_show_favorites_tab_summary">Vis favorittfana i navigasjonslinja</string>
     <string name="about_section_app">App</string>
@@ -273,4 +273,6 @@
     <string name="ce_pref_poster_size">Plakatstorleik</string>
     <string name="ce_poster_size_small">Liten</string>
     <string name="ce_poster_size_medium">Middels</string>
+    <string name="ce_pref_use_system_font">Bruk systemskrifttype</string>
+    <string name="ce_pref_use_system_font_summary">Bruk skrifttypen til eininga i staden for visingsskrifttypen til appen</string>
 </resources>

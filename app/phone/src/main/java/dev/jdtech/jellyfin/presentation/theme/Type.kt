@@ -4,16 +4,17 @@ import androidx.compose.material3.Typography
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import dev.jdtech.jellyfin.core.presentation.theme.OutfitFamily
+import dev.jdtech.jellyfin.core.presentation.theme.displayFontFamily
 
 /** Outfit roles from docs/identity/VISION.md §4. Body and label keep M3's Roboto defaults. */
 private val base = Typography()
 
-val Typography =
-    base.copy(
+fun appTypography(useSystemFont: Boolean = false): Typography {
+    val displayFont = displayFontFamily(useSystemFont)
+    return base.copy(
         displayLarge =
             base.displayLarge.copy(
-                fontFamily = OutfitFamily,
+                fontFamily = displayFont,
                 fontWeight = FontWeight.Bold,
                 fontSize = 40.sp,
                 lineHeight = 42.sp,
@@ -21,7 +22,7 @@ val Typography =
             ),
         displayMedium =
             base.displayMedium.copy(
-                fontFamily = OutfitFamily,
+                fontFamily = displayFont,
                 fontWeight = FontWeight.Bold,
                 fontSize = 32.sp,
                 lineHeight = 33.6.sp,
@@ -29,7 +30,7 @@ val Typography =
             ),
         headlineLarge =
             base.headlineLarge.copy(
-                fontFamily = OutfitFamily,
+                fontFamily = displayFont,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 28.sp,
                 lineHeight = 32.2.sp,
@@ -37,7 +38,7 @@ val Typography =
             ),
         headlineMedium =
             base.headlineMedium.copy(
-                fontFamily = OutfitFamily,
+                fontFamily = displayFont,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 24.sp,
                 lineHeight = 27.6.sp,
@@ -45,7 +46,7 @@ val Typography =
             ),
         headlineSmall =
             base.headlineSmall.copy(
-                fontFamily = OutfitFamily,
+                fontFamily = displayFont,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 20.sp,
                 lineHeight = 23.sp,
@@ -53,7 +54,7 @@ val Typography =
             ),
         titleLarge =
             base.titleLarge.copy(
-                fontFamily = OutfitFamily,
+                fontFamily = displayFont,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 20.sp,
                 lineHeight = 25.sp,
@@ -61,7 +62,7 @@ val Typography =
             ),
         titleMedium =
             base.titleMedium.copy(
-                fontFamily = OutfitFamily,
+                fontFamily = displayFont,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 16.sp,
                 lineHeight = 20.sp,
@@ -69,10 +70,13 @@ val Typography =
             ),
         titleSmall =
             base.titleSmall.copy(
-                fontFamily = OutfitFamily,
+                fontFamily = displayFont,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp,
                 lineHeight = 17.5.sp,
                 letterSpacing = 0.sp,
             ),
     )
+}
+
+val Typography = appTypography()

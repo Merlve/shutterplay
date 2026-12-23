@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ce_welcome">Bonvenon al Ephyra</string>
-    <string name="ce_welcome_text">Ephyra estas kliento de tria partio por Jellyfin. Ephyra mem ne enhavas iun ajn medion.\n\nPor uzi ĉi tiun klienton, vi devas gastigi vian propran Jellyfin-servilon.</string>
+    <string name="ce_welcome">Bonvenon al ShutterPlay</string>
+    <string name="ce_welcome_text">ShutterPlay estas kliento de tria partio por Jellyfin. ShutterPlay mem ne enhavas iun ajn medion.\n\nPor uzi ĉi tiun klienton, vi devas gastigi vian propran Jellyfin-servilon.</string>
     <string name="ce_users_sign_in">Ensaluti</string>
     <string name="ce_users_other_on_server">Aliaj uzantoj en %s</string>
     <string name="ce_users_switch_server">Ŝanĝi servilon</string>

@@ -109,7 +109,7 @@
     <string name="pref_tv_theme_music_summary">서버에 있는 경우 시리즈 페이지에서 테마곡을 작게 재생합니다</string>
     <string name="home_rows">홈 행</string>
     <string name="home_rows_summary">홈에 표시할 행과 순서를 선택하세요</string>
-    <string name="ce_permission_local_network_rationale">Jellyfin 서버를 찾고 연결하려면 Ephyra에 로컬 네트워크 액세스 권한이 필요합니다. 원격 서버에는 영향을 주지 않습니다.</string>
+    <string name="ce_permission_local_network_rationale">Jellyfin 서버를 찾고 연결하려면 ShutterPlay에 로컬 네트워크 액세스 권한이 필요합니다. 원격 서버에는 영향을 주지 않습니다.</string>
     <string name="pref_show_favorites_tab">즐겨찾기 내비게이션 탭</string>
     <string name="pref_show_favorites_tab_summary">탐색 모음에 즐겨찾기 탭 표시</string>
     <string name="about_section_app">앱</string>
@@ -271,4 +271,6 @@
     <string name="ce_pref_poster_size">포스터 크기</string>
     <string name="ce_poster_size_small">작게</string>
     <string name="ce_poster_size_medium">보통</string>
+    <string name="ce_pref_use_system_font">시스템 글꼴 사용</string>
+    <string name="ce_pref_use_system_font_summary">앱의 표시 글꼴 대신 기기의 글꼴을 사용합니다</string>
 </resources>

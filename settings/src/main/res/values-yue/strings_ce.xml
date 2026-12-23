@@ -109,7 +109,7 @@
     <string name="pref_tv_theme_music_summary">如果伺服器有，就喺劇集頁面細聲播放佢嘅主題曲</string>
     <string name="home_rows">主頁行列</string>
     <string name="home_rows_summary">揀選主頁顯示邊啲行，同埋排列次序</string>
-    <string name="ce_permission_local_network_rationale">Ephyra 需要存取你嘅本地網絡，先可以搵到同連接你嘅 Jellyfin 伺服器。遠端伺服器唔受影響。</string>
+    <string name="ce_permission_local_network_rationale">ShutterPlay 需要存取你嘅本地網絡，先可以搵到同連接你嘅 Jellyfin 伺服器。遠端伺服器唔受影響。</string>
     <string name="pref_show_favorites_tab">「我的最愛」導覽標籤頁</string>
     <string name="pref_show_favorites_tab_summary">喺導覽列顯示「我的最愛」標籤頁</string>
     <string name="about_section_app">App</string>
@@ -271,4 +271,6 @@
     <string name="ce_pref_poster_size">海報大小</string>
     <string name="ce_poster_size_small">細</string>
     <string name="ce_poster_size_medium">中</string>
+    <string name="ce_pref_use_system_font">使用系統字體</string>
+    <string name="ce_pref_use_system_font_summary">使用裝置嘅字體，而唔係應用程式嘅顯示字體</string>
 </resources>

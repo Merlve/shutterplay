@@ -94,7 +94,7 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
-            FindroidTheme {
+            FindroidTheme(useSystemFont = state.useSystemFont) {
                 if (!state.isLoading) {
                     CompositionLocalProvider(
                         LocalLocalNetworkBlock provides block,

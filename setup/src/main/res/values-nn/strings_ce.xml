@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ce_welcome">Velkomen til Ephyra</string>
-    <string name="ce_welcome_text">Ephyra er ein tredjepartsklient for Jellyfin. Ephyra inneheld ikkje noko media i seg sjølv.\n\nFor å bruke denne klienten må du ha din eigen Jellyfin-tenar.</string>
+    <string name="ce_welcome">Velkomen til ShutterPlay</string>
+    <string name="ce_welcome_text">ShutterPlay er ein tredjepartsklient for Jellyfin. ShutterPlay inneheld ikkje noko media i seg sjølv.\n\nFor å bruke denne klienten må du ha din eigen Jellyfin-tenar.</string>
     <string name="ce_users_sign_in">Logg inn</string>
     <string name="ce_users_other_on_server">Andre brukarar på %s</string>
     <string name="ce_users_switch_server">Byt tenar</string>

@@ -18,7 +18,7 @@ data class WatchNextLink(val itemId: String, val itemType: WatchNextItemType, va
             .putExtra(EXTRA_USER_ID, userId)
 
     companion object {
-        const val ACTION_PLAY = "nl.midasvo.findroid.ce.action.WATCH_NEXT_PLAY"
+        const val ACTION_PLAY = "app.shutterplay.android.action.WATCH_NEXT_PLAY"
         private const val EXTRA_ITEM_ID = "watch_next_item_id"
         private const val EXTRA_ITEM_TYPE = "watch_next_item_type"
         private const val EXTRA_USER_ID = "watch_next_user_id"

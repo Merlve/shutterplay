@@ -31,7 +31,8 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import dev.jdtech.jellyfin.core.R
-import dev.jdtech.jellyfin.core.presentation.theme.OutfitFamily
+import dev.jdtech.jellyfin.core.presentation.theme.LocalUseSystemFont
+import dev.jdtech.jellyfin.core.presentation.theme.displayFontFamily
 import dev.jdtech.jellyfin.domain.common.model.UserId
 import dev.jdtech.jellyfin.domain.common.model.asString
 import dev.jdtech.jellyfin.domain.common.model.looksLikeJellyfinId
@@ -134,7 +135,7 @@ fun EphyraAvatar(
                     style =
                         TextStyle(
                             color = onContainer,
-                            fontFamily = OutfitFamily,
+                            fontFamily = displayFontFamily(LocalUseSystemFont.current),
                             fontWeight = FontWeight.SemiBold,
                             fontSize = fontSize,
                         ),

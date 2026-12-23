@@ -7,7 +7,7 @@ import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 
-const val PACKAGE_NAME = "nl.midasvo.findroid.ce"
+const val PACKAGE_NAME = "app.shutterplay.android"
 
 private const val SCREEN_TIMEOUT_MS = 5_000L
 private const val POLL_MS = 150L

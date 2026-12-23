@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ce_welcome">أهلاً بك في Ephyra</string>
-    <string name="ce_welcome_text">Ephyra هو عميل غير رسمي لـ Jellyfin. لا يحتوي Ephyra بحد ذاته على أي وسائط.\n\nلاستخدام هذا العميل، عليك استضافة خادم Jellyfin خاص بك.</string>
+    <string name="ce_welcome">أهلاً بك في ShutterPlay</string>
+    <string name="ce_welcome_text">ShutterPlay هو عميل غير رسمي لـ Jellyfin. لا يحتوي ShutterPlay بحد ذاته على أي وسائط.\n\nلاستخدام هذا العميل، عليك استضافة خادم Jellyfin خاص بك.</string>
     <string name="ce_users_sign_in">تسجيل الدخول</string>
     <string name="ce_users_other_on_server">مستخدمون آخرون على %s</string>
     <string name="ce_users_switch_server">تبديل الخادم</string>

@@ -34,6 +34,7 @@ class AppPreferences @Inject constructor(val sharedPreferences: SharedPreference
     // Interface
     val theme = Preference("pref_theme", "system")
     val dynamicColors = Preference("pref_dynamic_colors", false)
+    val useSystemFont = Preference("pref_use_system_font", false)
     // CE (#1240): how large the posters on Home and in the library grids are, as
     // PosterSize.storedValue.
     val posterSize = Preference<String?>("pref_poster_size", "medium")

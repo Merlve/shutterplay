@@ -5,7 +5,7 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 
-const val PACKAGE_NAME = "nl.midasvo.findroid.ce"
+const val PACKAGE_NAME = "app.shutterplay.android"
 
 private const val SCREEN_TIMEOUT_MS = 15_000L
 private const val FOCUS_TIMEOUT_MS = 3_000L

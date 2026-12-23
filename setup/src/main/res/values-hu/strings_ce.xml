@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ce_welcome">Üdvözöl az Ephyra</string>
-    <string name="ce_welcome_text">Az Ephyra egy harmadik féltől származó Jellyfin-kliens. Az Ephyra önmagában nem tartalmaz médiát.\n\nA kliens használatához saját Jellyfin-szervert kell üzemeltetned.</string>
+    <string name="ce_welcome">Üdvözöl az ShutterPlay</string>
+    <string name="ce_welcome_text">Az ShutterPlay egy harmadik féltől származó Jellyfin-kliens. Az ShutterPlay önmagában nem tartalmaz médiát.\n\nA kliens használatához saját Jellyfin-szervert kell üzemeltetned.</string>
     <string name="ce_users_sign_in">Bejelentkezés</string>
     <string name="ce_users_other_on_server">További felhasználók a(z) %s szerveren</string>
     <string name="ce_users_switch_server">Szerverváltás</string>

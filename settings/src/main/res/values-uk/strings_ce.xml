@@ -109,7 +109,7 @@
     <string name="pref_tv_theme_music_summary">Тихо відтворювати музичну тему серіалу на його сторінці, якщо вона є на сервері</string>
     <string name="home_rows">Ряди на головній</string>
     <string name="home_rows_summary">Виберіть, які ряди показувати на головній і в якому порядку</string>
-    <string name="ce_permission_local_network_rationale">Ephyra потрібен доступ до локальної мережі, щоб знайти ваш сервер Jellyfin і підключитися до нього. На віддалені сервери це не впливає.</string>
+    <string name="ce_permission_local_network_rationale">ShutterPlay потрібен доступ до локальної мережі, щоб знайти ваш сервер Jellyfin і підключитися до нього. На віддалені сервери це не впливає.</string>
     <string name="pref_show_favorites_tab">Вкладка навігації «Вибране»</string>
     <string name="pref_show_favorites_tab_summary">Показувати вкладку «Вибране» на панелі навігації</string>
     <string name="about_section_app">Застосунок</string>
@@ -277,4 +277,6 @@
     <string name="ce_pref_poster_size">Розмір постерів</string>
     <string name="ce_poster_size_small">Малий</string>
     <string name="ce_poster_size_medium">Середній</string>
+    <string name="ce_pref_use_system_font">Використовувати системний шрифт</string>
+    <string name="ce_pref_use_system_font_summary">Використовувати шрифт пристрою замість шрифту відображення додатка</string>
 </resources>

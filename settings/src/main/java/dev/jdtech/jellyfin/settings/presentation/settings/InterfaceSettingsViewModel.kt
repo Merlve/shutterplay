@@ -61,6 +61,11 @@ constructor(@ApplicationContext context: Context, tree: SettingsTree) :
                             backendPreference = appPreferences.dynamicColors,
                         ),
                         PreferenceSwitch(
+                            nameStringResource = R.string.ce_pref_use_system_font,
+                            descriptionStringRes = R.string.ce_pref_use_system_font_summary,
+                            backendPreference = appPreferences.useSystemFont,
+                        ),
+                        PreferenceSwitch(
                             nameStringResource = R.string.ce_pref_side_backdrop,
                             descriptionStringRes = R.string.ce_pref_side_backdrop_summary,
                             supportedDeviceTypes = sideBackdropDeviceTypes,

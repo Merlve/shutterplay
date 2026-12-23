@@ -109,7 +109,7 @@
     <string name="pref_tv_theme_music_summary">Na stránce seriálu potichu přehrát jeho znělku, pokud ji server má</string>
     <string name="home_rows">Řádky domovské obrazovky</string>
     <string name="home_rows_summary">Vyberte, které řádky se zobrazí na domovské obrazovce a v jakém pořadí</string>
-    <string name="ce_permission_local_network_rationale">Ephyra potřebuje přístup k místní síti, aby mohla najít váš server Jellyfin a připojit se k němu. Vzdálených serverů se to netýká.</string>
+    <string name="ce_permission_local_network_rationale">ShutterPlay potřebuje přístup k místní síti, aby mohla najít váš server Jellyfin a připojit se k němu. Vzdálených serverů se to netýká.</string>
     <string name="pref_show_favorites_tab">Navigační karta Oblíbené</string>
     <string name="pref_show_favorites_tab_summary">Zobrazit kartu Oblíbené na navigačním panelu</string>
     <string name="about_section_app">Aplikace</string>
@@ -277,4 +277,6 @@
     <string name="ce_pref_poster_size">Velikost plakátů</string>
     <string name="ce_poster_size_small">Malé</string>
     <string name="ce_poster_size_medium">Střední</string>
+    <string name="ce_pref_use_system_font">Použít systémové písmo</string>
+    <string name="ce_pref_use_system_font_summary">Použít písmo zařízení místo písma aplikace</string>
 </resources>

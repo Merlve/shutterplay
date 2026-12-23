@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ce_welcome">Willkommen bei Ephyra</string>
-    <string name="ce_welcome_text">Ephyra ist ein Drittanbieter-Client für Jellyfin. Ephyra enthält selbst keine Medien.\n\nUm diesen Client zu verwenden, müssen Sie Ihren eigenen Jellyfin-Server hosten.</string>
+    <string name="ce_welcome">Willkommen bei ShutterPlay</string>
+    <string name="ce_welcome_text">ShutterPlay ist ein Drittanbieter-Client für Jellyfin. ShutterPlay enthält selbst keine Medien.\n\nUm diesen Client zu verwenden, müssen Sie Ihren eigenen Jellyfin-Server hosten.</string>
     <string name="ce_users_sign_in">Anmelden</string>
     <string name="ce_users_other_on_server">Weitere Benutzer auf %s</string>
     <string name="ce_users_switch_server">Server wechseln</string>
