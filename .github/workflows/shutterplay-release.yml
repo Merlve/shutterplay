@@ -30,8 +30,8 @@ jobs:
         run: |
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > "$GITHUB_WORKSPACE/shutterplay.jks"
 
-      - name: Assemble signed release APK
-        run: ./gradlew :app:phone:assembleLibreRelease
+      - name: Assemble signed release APKs
+        run: ./gradlew :app:phone:assembleLibreRelease :app:tv:assembleLibreRelease
         env:
           KEYSTORE_FILE: ${{ github.workspace }}/shutterplay.jks
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -41,6 +41,8 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
-          files: app/phone/build/outputs/apk/libre/release/*.apk
+          files: |
+            app/phone/build/outputs/apk/libre/release/*.apk
+            app/tv/build/outputs/apk/libre/release/*.apk
           fail_on_unmatched_files: true
           generate_release_notes: true
