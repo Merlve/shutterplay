@@ -18,31 +18,7 @@
   <a href="#under-the-hood">Under the hood</a> ·
   <a href="https://midasvo.nl/ephyra/dev/">Developing</a>
 </p>
-
-# Testers wanted for Google Play
-
-**Help Ephyra onto the Play Store.** Google only lets it go public after at least 12 people have
-been in the closed test for 14 days in a row. You need a Jellyfin server you can sign in to.
-
-1. **[Join the Google Group](https://groups.google.com/g/ephyra-play-alpha)** with the Google
-   account you use on your phone or TV. You are in at once.
-2. **[Become a tester](https://play.google.com/apps/testing/nl.midasvo.findroid.ce)** with the same
-   account.
-3. **Install Ephyra** from the Play Store link on that page. It can take a few minutes to appear.
-   The Android TV app follows in the same test once Google has reviewed it.
-
-Please stay in the test for the 14 days and use the app now and then. The
-[announcement](https://github.com/midasvo/ephyra/discussions/1184) says what testers get, what
-Google sees and where to leave feedback.
-
----
-
-Ephyra plays the movies and series of your own [Jellyfin](https://jellyfin.org/) server on
-Android phones, tablets and Android TV.
-
-- Downloads that resume, in a quality you choose, a whole series at once, and they play when the
-  server can't be reached.
-- Dolby Vision, Atmos, image subtitles and films with more than one version, without the server
+with more than one version, without the server
   converting what your device can play itself.
 - One phone app that lays itself out for a tablet or a foldable, and a separate TV app built for
   the remote.
