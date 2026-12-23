@@ -2,8 +2,8 @@ package dev.jdtech.jellyfin.presentation.theme
 
 import androidx.compose.ui.text.font.FontFamily
 import dev.jdtech.jellyfin.core.presentation.theme.OutfitFamily
-import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.junit.jupiter.api.Test
 
 class TypeTest {
     @Test
