@@ -12,46 +12,7 @@
 <p align="center">
   <a href="https://midasvo.nl/ephyra/">Website</a> ·
   <a href="https://midasvo.nl/ephyra/guide/">Guide</a> ·
-  <a href="#install">Install</a> ·
-  <a href="#what-you-get">What you get</a> ·
-  <a href="#what-runs-where">What runs where</a> ·
-  <a href="#under-the-hood">Under the hood</a> ·
-  <a href="https://midasvo.nl/ephyra/dev/">Developing</a>
-</p>
-with more than one version, without the server
-  converting what your device can play itself.
-- One phone app that lays itself out for a tablet or a foldable, and a separate TV app built for
-  the remote.
-
-Free, GPLv3, and it collects nothing. It is a fork of
-[Findroid](https://github.com/jarnedemeulemeester/findroid) and needs Jellyfin 12.0 or newer and
-Android 10 or newer (Android 9 on TV).
-
-<p align="center">
-  <a href="https://midasvo.nl/ephyra/guide/"><img src="images/readme/hero.webp" alt="Ephyra's Home on an Android TV, a tablet and a phone: a backdrop for the focused movie on TV, a navigation rail and carousel on the tablet, Continue Watching and Next Up on the phone" width="860"></a>
-</p>
-
-## Install
-
-| | How | Updates |
-|---|---|---|
-| **F-Droid** | Add [Ephyra's repository](https://midasvo.nl/ephyra/guide/install/#f-droid) in F-Droid: libre, for phones, tablets and TV | F-Droid finds them |
-| **Obtainium** | Add `https://github.com/midasvo/ephyra` and set the APK filter for your device | Obtainium finds them; you confirm the install |
-| **Releases** | Download the APK from [Releases](https://github.com/midasvo/ephyra/releases/latest) | By hand |
-| **Google Play** | Closed test for now: [join as a tester](#testers-wanted-for-google-play) | The Play Store |
-
-Phones and tablets take a `-libre-` file, or `-proprietary-` for Google Cast; Android TV takes a
-`-libre-tv-` file. The [install guide](https://midasvo.nl/ephyra/guide/install/) has the
-Obtainium filter per device, the two variants and the stores. Ephyra is also
-[submitted](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/56048) to F-Droid's own catalogue;
-the repository doesn't wait for it. A change to the app is also published as
-a [beta](https://midasvo.nl/ephyra/guide/beta/) that installs next to the stable app. Coming
-from Findroid CE, the update installs over it and
-[keeps everything](https://midasvo.nl/ephyra/guide/findroid/#moving-over).
-
-## What you get
-
-### [Downloads](https://midasvo.nl/ephyra/guide/downloads/)
+  
 
 A quality per download: the original, or a bitrate limit from 120 Mbps down to 720 kbps. Whole
 seasons or only the unwatched episodes, to internal storage or an SD card, and home videos and music videos too. Smart
