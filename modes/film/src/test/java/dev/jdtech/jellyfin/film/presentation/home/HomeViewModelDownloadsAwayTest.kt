@@ -94,6 +94,9 @@ class HomeViewModelDownloadsAwayTest {
     /** Rows whose request gets no answer while the others do. */
     private val unanswered = mutableSetOf<String>()
 
+    /** Rows turned on in the fake preferences even when the app default is off. */
+    private val turnedOn = mutableSetOf("home_suggestions")
+
     /** Requests to the server that wait until the test opens them. */
     private val serverGates = mutableMapOf<String, CompletableDeferred<Unit>>()
 
@@ -718,7 +721,12 @@ class HomeViewModelDownloadsAwayTest {
                         else -> args[1]
                     }
                 }
-                "getBoolean" -> if (args!![0] in turnedOff) false else args[1]
+                "getBoolean" ->
+                    when (args!![0] as String) {
+                        in turnedOff -> false
+                        in turnedOn -> true
+                        else -> args[1] as Boolean
+                    }
                 "getInt",
                 "getLong" -> args!![1]
                 "registerOnSharedPreferenceChangeListener",

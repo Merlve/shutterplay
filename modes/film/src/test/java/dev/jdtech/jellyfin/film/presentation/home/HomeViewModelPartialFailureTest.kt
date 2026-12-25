@@ -50,6 +50,7 @@ class HomeViewModelPartialFailureTest {
     private val failing = mutableSetOf<String>()
     private val failingLibraries = mutableSetOf<ItemId>()
     private val turnedOff = mutableSetOf<String>()
+    private val turnedOn = mutableSetOf<String>()
     private var libraries = listOf(libraryA, libraryB)
 
     /** #955: Main and the loads on one test scheduler, so no load outlives its test. */
@@ -83,6 +84,7 @@ class HomeViewModelPartialFailureTest {
     @Test
     fun `a failing row leaves the other rows loaded without an error`() =
         runTest(dispatcher) {
+            turnedOn += "home_suggestions"
             failing += "getNextUpItems"
 
             val state = load()
@@ -145,6 +147,7 @@ class HomeViewModelPartialFailureTest {
     @Test
     fun `every row failing shows the error`() =
         runTest(dispatcher) {
+            turnedOn += "home_suggestions"
             failing +=
                 listOf("getSuggestions", "getResumeItems", "getNextUpItems", "getHomeLibraries")
 
@@ -154,6 +157,7 @@ class HomeViewModelPartialFailureTest {
     @Test
     fun `every library failing counts as the row failing`() =
         runTest(dispatcher) {
+            turnedOn += "home_suggestions"
             failing += listOf("getSuggestions", "getResumeItems", "getNextUpItems")
             failingLibraries += listOf(libraryA.id, libraryB.id)
 
@@ -230,7 +234,12 @@ class HomeViewModelPartialFailureTest {
             arrayOf(SharedPreferences::class.java),
         ) { _, method, args ->
             when (method.kotlinName) {
-                "getBoolean" -> if (args!![0] in turnedOff) false else args[1]
+                "getBoolean" ->
+                    when (args!![0] as String) {
+                        in turnedOff -> false
+                        in turnedOn -> true
+                        else -> args[1] as Boolean
+                    }
                 "getString" -> args!![1]
                 else ->
                     throw UnsupportedOperationException("SharedPreferences.${method.kotlinName}")
