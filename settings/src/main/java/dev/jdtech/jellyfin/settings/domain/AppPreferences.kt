@@ -33,12 +33,12 @@ class AppPreferences @Inject constructor(val sharedPreferences: SharedPreference
 
     // Interface
     val theme = Preference("pref_theme", "system")
-    val dynamicColors = Preference("pref_dynamic_colors", false)
-    val useSystemFont = Preference("pref_use_system_font", false)
+    val dynamicColors = Preference("pref_dynamic_colors", true)
+    val useSystemFont = Preference("pref_use_system_font", true)
     // CE (#1240): how large the posters on Home and in the library grids are, as
     // PosterSize.storedValue.
     val posterSize = Preference<String?>("pref_poster_size", "medium")
-    val homeSuggestions = Preference<Boolean>("home_suggestions", true)
+    val homeSuggestions = Preference<Boolean>("home_suggestions", false)
     val homeContinueWatching = Preference<Boolean>("home_continue_watching", true)
     val homeNextUp = Preference<Boolean>("home_next_up", true)
     // 0 is no limit. The web client's default is 365.
@@ -133,9 +133,9 @@ class AppPreferences @Inject constructor(val sharedPreferences: SharedPreference
     val playerDirectPlayDolbyVision = Preference("pref_player_direct_play_dovi", true)
 
     // Player - mpv
-    val playerMpv = Preference("pref_player_mpv", false)
+    val playerMpv = Preference("pref_player_mpv", true)
     val playerMpvHwdec = Preference("pref_player_mpv_hwdec", "mediacodec")
-    val playerMpvVo = Preference("pref_player_mpv_vo", "gpu-next")
+    val playerMpvVo = Preference("pref_player_mpv_vo", "gpu")
 
     // CE divergence from upstream (issue #52 / upstream #1246): upstream defaults this to
     // "aaudio", which freezes the video pipeline after any flush (seek, audio-track switch,

@@ -443,6 +443,23 @@ class MPVPlayer(
         if (!cacheDir.exists()) cacheDir.mkdirs()
 
         writeFontsConf(context, configDir)
+        writeDefaultMpvConf(configDir)
+    }
+
+    private fun writeDefaultMpvConf(configDir: File) {
+        val configFile = File(configDir, "mpv.conf")
+        if (configFile.exists()) return
+
+        val config =
+            """
+            sub-font-size=60
+            sub-scale=0.9
+            sub-color="#FFFFFF"
+            sub-border-size=2
+            """
+                .trimIndent()
+
+        configFile.writeText(config)
     }
 
     private fun writeFontsConf(context: Context, configDir: File) {
