@@ -24,8 +24,8 @@ class AppPreferencesPlayerSettingsTest {
     private val settings = AppPreferencesPlayerSettings(AppPreferences(stored))
 
     @Test
-    fun `the defaults are ExoPlayer, Dolby Vision direct play, the original and no language`() {
-        assertEquals("exoplayer", settings.backend)
+    fun `the defaults are mpv, Dolby Vision direct play, the original and no language`() {
+        assertEquals("mpv", settings.backend)
         assertEquals(true, settings.directPlayDolbyVision)
         assertEquals(0, settings.maxBitrate(QualityNetwork.WIFI))
         assertEquals(0, settings.maxBitrate(QualityNetwork.MOBILE))
@@ -36,14 +36,14 @@ class AppPreferencesPlayerSettingsTest {
     fun `each setting reads its preference`() {
         stored
             .edit()
-            .putString("pref_player_backend", "mpv")
+            .putString("pref_player_backend", "exoplayer")
             .putBoolean("pref_player_direct_play_dovi", false)
             .putInt("pref_player_max_bitrate", 8_000_000)
             .putInt("pref_player_max_bitrate_mobile", 720_000)
             .putString("pref_audio_language", "nld")
             .commit()
 
-        assertEquals("mpv", settings.backend)
+        assertEquals("exoplayer", settings.backend)
         assertEquals(false, settings.directPlayDolbyVision)
         assertEquals(8_000_000, settings.maxBitrate(QualityNetwork.WIFI))
         assertEquals(720_000, settings.maxBitrate(QualityNetwork.MOBILE))
