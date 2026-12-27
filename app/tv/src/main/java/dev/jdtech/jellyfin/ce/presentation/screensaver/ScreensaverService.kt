@@ -17,7 +17,7 @@ import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import dev.jdtech.jellyfin.application.catalog.port.ItemLists
 import dev.jdtech.jellyfin.domain.server.port.ServerSession
-import dev.jdtech.jellyfin.core.presentation.theme.ProvideUiScale
+import dev.jdtech.jellyfin.core.presentation.theme.withUiScale
 import dev.jdtech.jellyfin.presentation.theme.FindroidTheme
 import dev.jdtech.jellyfin.settings.domain.AppPreferences
 
@@ -58,6 +58,10 @@ class ScreensaverService : DreamService(), LifecycleOwner, SavedStateRegistryOwn
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
     }
 
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(newBase.withUiScale())
+    }
+
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         isInteractive = false
@@ -70,14 +74,12 @@ class ScreensaverService : DreamService(), LifecycleOwner, SavedStateRegistryOwn
         val composeView =
             ComposeView(this).apply {
                 setContent {
-                    ProvideUiScale {
-                        FindroidTheme {
-                            ScreensaverScreen(
-                                serverSession = entryPoint.serverSession(),
-                                lists = entryPoint.itemLists(),
-                                appPreferences = entryPoint.appPreferences(),
-                            )
-                        }
+                    FindroidTheme {
+                        ScreensaverScreen(
+                            serverSession = entryPoint.serverSession(),
+                            lists = entryPoint.itemLists(),
+                            appPreferences = entryPoint.appPreferences(),
+                        )
                     }
                 }
             }

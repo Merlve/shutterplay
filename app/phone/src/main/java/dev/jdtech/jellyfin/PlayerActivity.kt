@@ -94,6 +94,8 @@ import dev.jdtech.jellyfin.settings.domain.models.Preference
 import dev.jdtech.jellyfin.utils.PlayerGestureHelper
 import dev.jdtech.jellyfin.utils.PreviewScrubListener
 import dev.jdtech.jellyfin.utils.SegmentTimeBar
+import android.content.Context
+import dev.jdtech.jellyfin.core.presentation.theme.withUiScale
 import dev.jdtech.jellyfin.utils.applySubtitleStyle
 import javax.inject.Inject
 import kotlinx.coroutines.delay
@@ -108,6 +110,10 @@ private const val QUALITY_PICKER_OPEN = "qualityPickerOpen"
 class PlayerActivity : BasePlayerActivity() {
 
     @Inject lateinit var appPreferences: AppPreferences
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase.withUiScale())
+    }
 
     /** #1221: the player's Compose UI follows Dynamic colours, read when the player opens. */
     override val dynamicColors: Boolean by lazy {

@@ -21,8 +21,9 @@ import dev.jdtech.jellyfin.application.catalog.service.DataChangeEvents
 import dev.jdtech.jellyfin.application.playback.service.PlaybackEvents
 import dev.jdtech.jellyfin.core.presentation.database.DatabaseStartupError
 import dev.jdtech.jellyfin.core.presentation.downloader.DownloadPumpService
-import dev.jdtech.jellyfin.core.presentation.theme.ProvideUiScale
+import android.content.Context
 import dev.jdtech.jellyfin.core.presentation.posters.LocalPosterSize
+import dev.jdtech.jellyfin.core.presentation.theme.withUiScale
 import dev.jdtech.jellyfin.core.presentation.session.LocalServerSession
 import dev.jdtech.jellyfin.core.presentation.spoiler.LocalSpoilers
 import dev.jdtech.jellyfin.core.presentation.spoiler.Spoilers
@@ -64,6 +65,10 @@ class MainActivity : AppCompatActivity() {
             if (granted) DownloadPumpService.refreshNotification(this)
         }
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase.withUiScale())
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -73,7 +78,7 @@ class MainActivity : AppCompatActivity() {
             if ((application as BaseApplication).databaseReady.await()) {
                 showMainContent()
             } else {
-                setContent { ProvideUiScale { FindroidTheme { DatabaseStartupError() } } }
+                setContent { FindroidTheme { DatabaseStartupError() } }
             }
         }
     }
@@ -98,11 +103,10 @@ class MainActivity : AppCompatActivity() {
                     )
                 }
 
-            ProvideUiScale {
-                FindroidTheme(
-                    dynamicColor = state.isDynamicColors,
-                    useSystemFont = state.useSystemFont,
-                ) {
+            FindroidTheme(
+                dynamicColor = state.isDynamicColors,
+                useSystemFont = state.useSystemFont,
+            ) {
                 if (!state.isLoading) {
                     CompositionLocalProvider(
                         LocalSpoilers provides Spoilers(state.hideSpoilers),
@@ -131,7 +135,6 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                 }
-            }
             }
         }
     }

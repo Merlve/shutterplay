@@ -23,8 +23,9 @@ import dev.jdtech.jellyfin.ce.watchnext.WatchNextSync
 import dev.jdtech.jellyfin.core.presentation.database.DatabaseStartupError
 import dev.jdtech.jellyfin.core.presentation.localnetwork.LocalLocalNetworkBlock
 import dev.jdtech.jellyfin.core.presentation.localnetwork.LocalNetworkBlock
+import android.content.Context
 import dev.jdtech.jellyfin.core.presentation.posters.LocalPosterSize
-import dev.jdtech.jellyfin.core.presentation.theme.ProvideUiScale
+import dev.jdtech.jellyfin.core.presentation.theme.withUiScale
 import dev.jdtech.jellyfin.core.presentation.session.LocalServerSession
 import dev.jdtech.jellyfin.core.presentation.spoiler.LocalSpoilers
 import dev.jdtech.jellyfin.core.presentation.spoiler.Spoilers
@@ -51,6 +52,10 @@ class MainActivity : ComponentActivity() {
     private var databaseReady = false
     private var pendingWatchNextLink: WatchNextLink? = null
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase.withUiScale())
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -74,7 +79,7 @@ class MainActivity : ComponentActivity() {
                 }
                 showMainContent()
             } else {
-                setContent { ProvideUiScale { FindroidTheme { DatabaseStartupError() } } }
+                setContent { FindroidTheme { DatabaseStartupError() } }
             }
         }
     }
@@ -95,25 +100,23 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
-            ProvideUiScale {
-                FindroidTheme(useSystemFont = state.useSystemFont) {
-                    if (!state.isLoading) {
-                        CompositionLocalProvider(
-                            LocalLocalNetworkBlock provides block,
-                            LocalSpoilers provides Spoilers(state.hideSpoilers),
-                            LocalPosterSize provides state.posterSize,
-                            LocalServerSession provides serverSession.get(),
-                        ) {
-                            NavigationRoot(
-                                hasServers = state.hasServers,
-                                hasCurrentServer = state.hasCurrentServer,
-                                hasCurrentUser = state.hasCurrentUser,
-                                askUserOnStart = state.askUserOnStart,
-                                profileLocked = state.profileLocked,
-                                watchNextLink = watchNextLink,
-                                onWatchNextLinkOpened = { watchNextLink = null },
-                            )
-                        }
+            FindroidTheme(useSystemFont = state.useSystemFont) {
+                if (!state.isLoading) {
+                    CompositionLocalProvider(
+                        LocalLocalNetworkBlock provides block,
+                        LocalSpoilers provides Spoilers(state.hideSpoilers),
+                        LocalPosterSize provides state.posterSize,
+                        LocalServerSession provides serverSession.get(),
+                    ) {
+                        NavigationRoot(
+                            hasServers = state.hasServers,
+                            hasCurrentServer = state.hasCurrentServer,
+                            hasCurrentUser = state.hasCurrentUser,
+                            askUserOnStart = state.askUserOnStart,
+                            profileLocked = state.profileLocked,
+                            watchNextLink = watchNextLink,
+                            onWatchNextLinkOpened = { watchNextLink = null },
+                        )
                     }
                 }
             }
