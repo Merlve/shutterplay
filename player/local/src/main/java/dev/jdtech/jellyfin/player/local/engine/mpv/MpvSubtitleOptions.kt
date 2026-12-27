@@ -39,6 +39,7 @@ fun mpvSubtitleOptions(
     edgeType: String? = null,
     fontFamily: String? = null,
     fontScalePercent: Int = Constants.SubtitleStyle.FONT_SCALE_DEFAULT,
+    forStartup: Boolean = false,
 ): Map<String, String> {
     val background = mpvColor(backgroundColor, TRANSPARENT)
     val edge = mpvColor(edgeColor, DEFAULT_EDGE)
@@ -62,22 +63,34 @@ fun mpvSubtitleOptions(
             Constants.SubtitleStyle.FONT_SCALE_MAX,
         )
 
-    return linkedMapOf(
-        ASS_OVERRIDE to if (overrideEmbeddedStyles) "force" else "scale",
-        "sub-font" to
+    val resolvedForeground = mpvColor(foregroundColor, DEFAULT_FOREGROUND)
+    val isDefaultOutline =
+        edgeType == null || edgeType == Constants.SubtitleStyle.EDGE_OUTLINE
+
+    return linkedMapOf<String, String>().apply {
+        put(ASS_OVERRIDE, if (overrideEmbeddedStyles) "force" else "scale")
+        put(
+            "sub-font",
             when (fontFamily) {
                 Constants.SubtitleStyle.FONT_SERIF -> "serif"
                 Constants.SubtitleStyle.FONT_MONOSPACE -> "monospace"
                 else -> "sans-serif"
             },
-        "sub-font-size" to (FONT_SIZE * scale / 100f).roundToInt().toString(),
-        "sub-color" to mpvColor(foregroundColor, DEFAULT_FOREGROUND),
-        "sub-border-style" to if (hasBackground) "background-box" else "outline-and-shadow",
-        "sub-back-color" to if (shadow) edge else background,
-        "sub-outline-color" to edge,
-        "sub-outline-size" to if (outline) MPV_OUTLINE_SIZE else "0",
-        "sub-shadow-offset" to if (shadow) SHADOW_OFFSET else "0",
-    )
+        )
+        if (!forStartup || scale != Constants.SubtitleStyle.FONT_SCALE_DEFAULT) {
+            put("sub-font-size", (FONT_SIZE * scale / 100f).roundToInt().toString())
+        }
+        if (!forStartup || resolvedForeground != DEFAULT_FOREGROUND) {
+            put("sub-color", resolvedForeground)
+        }
+        put("sub-border-style", if (hasBackground) "background-box" else "outline-and-shadow")
+        put("sub-back-color", if (shadow) edge else background)
+        put("sub-outline-color", edge)
+        if (!forStartup || !(outline && isDefaultOutline)) {
+            put("sub-outline-size", if (outline) MPV_OUTLINE_SIZE else "0")
+        }
+        put("sub-shadow-offset", if (shadow) SHADOW_OFFSET else "0")
+    }
 }
 
 /**
@@ -113,7 +126,7 @@ internal fun mpvColor(value: String?, fallback: String): String {
     return "#" + (if (hex.length == 6) "FF$hex" else hex).uppercase()
 }
 
-fun AppPreferences.mpvSubtitleOptions(): Map<String, String> =
+fun AppPreferences.mpvSubtitleOptions(forStartup: Boolean = false): Map<String, String> =
     mpvSubtitleOptions(
         overrideEmbeddedStyles = getValue(subtitleOverrideEmbeddedStyles),
         foregroundColor = getValue(subtitleForegroundColor),
@@ -122,6 +135,7 @@ fun AppPreferences.mpvSubtitleOptions(): Map<String, String> =
         edgeType = getValue(subtitleEdgeType),
         fontFamily = getValue(subtitleFontFamily),
         fontScalePercent = getValue(subtitleFontScale),
+        forStartup = forStartup,
     )
 
 /** The options from [mpvSubtitleOptions] each time one of the subtitle settings changes. */

@@ -95,7 +95,7 @@ class AppPreferences @Inject constructor(val sharedPreferences: SharedPreference
     val castReceiverHevc = Preference("pref_cast_receiver_hevc", false)
 
     // Player
-    val playerBackend = Preference("pref_player_backend", "exoplayer")
+    val playerBackend = Preference("pref_player_backend", "mpv")
     val playerBrightness = Preference("pref_player_brightness", -1.0f)
     val playerBackgroundAudio = Preference("pref_player_background_audio", false)
 

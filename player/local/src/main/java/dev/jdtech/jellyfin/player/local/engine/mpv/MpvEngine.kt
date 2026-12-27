@@ -60,7 +60,7 @@ constructor(private val application: Application, private val appPreferences: Ap
                 .setMatchRefreshRate(
                     appPreferences.getValue(appPreferences.playerTvMatchRefreshRate),
                 )
-                .setSubtitleOptions(appPreferences.mpvSubtitleOptions())
+                .setSubtitleOptions(appPreferences.mpvSubtitleOptions(forStartup = true))
                 // CE (#711): the subtitle files go over the API's client, as on ExoPlayer.
                 .setSubtitleHttpClient(config.httpClient)
                 .build()

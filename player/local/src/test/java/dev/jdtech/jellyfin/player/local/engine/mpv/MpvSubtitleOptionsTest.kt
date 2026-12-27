@@ -140,4 +140,42 @@ class MpvSubtitleOptionsTest {
             ),
         )
     }
+
+    @Test
+    fun `startup omits default size, colour, and outline so mpv conf takes effect`() {
+        val options =
+            mpvSubtitleOptions(
+                overrideEmbeddedStyles = false,
+                foregroundColor = Constants.SubtitleStyle.DEFAULT_FG_COLOR,
+                backgroundColor = Constants.SubtitleStyle.DEFAULT_BG_COLOR,
+                edgeColor = Constants.SubtitleStyle.DEFAULT_EDGE_COLOR,
+                edgeType = Constants.SubtitleStyle.EDGE_OUTLINE,
+                fontFamily = Constants.SubtitleStyle.FONT_DEFAULT,
+                fontScalePercent = Constants.SubtitleStyle.FONT_SCALE_DEFAULT,
+                forStartup = true,
+            )
+
+        assertFalse("sub-font-size" in options)
+        assertFalse("sub-color" in options)
+        assertFalse("sub-outline-size" in options)
+    }
+
+    @Test
+    fun `startup includes size, colour, and edge when customised`() {
+        val options =
+            mpvSubtitleOptions(
+                overrideEmbeddedStyles = false,
+                foregroundColor = "#FFFFFF00",
+                backgroundColor = Constants.SubtitleStyle.DEFAULT_BG_COLOR,
+                edgeColor = Constants.SubtitleStyle.DEFAULT_EDGE_COLOR,
+                edgeType = Constants.SubtitleStyle.EDGE_NONE,
+                fontFamily = Constants.SubtitleStyle.FONT_DEFAULT,
+                fontScalePercent = 150,
+                forStartup = true,
+            )
+
+        assertEquals("71", options["sub-font-size"])
+        assertEquals("#FFFFFF00", options["sub-color"])
+        assertEquals("0", options["sub-outline-size"])
+    }
 }
