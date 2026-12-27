@@ -41,11 +41,11 @@ class AppPreferencesInterfaceSettingsTest {
     }
 
     @Test
-    fun `use system font is false by default and reads its preference`() = runTest {
-        assertEquals(false, settings.useSystemFont.first())
-
-        stored.edit().putBoolean("pref_use_system_font", true).commit()
-
+    fun `use system font is true by default and reads its preference`() = runTest {
         assertEquals(true, settings.useSystemFont.first())
+
+        stored.edit().putBoolean("pref_use_system_font", false).commit()
+
+        assertEquals(false, settings.useSystemFont.first())
     }
 }
