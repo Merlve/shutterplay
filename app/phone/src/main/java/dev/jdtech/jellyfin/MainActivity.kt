@@ -21,6 +21,7 @@ import dev.jdtech.jellyfin.application.catalog.service.DataChangeEvents
 import dev.jdtech.jellyfin.application.playback.service.PlaybackEvents
 import dev.jdtech.jellyfin.core.presentation.database.DatabaseStartupError
 import dev.jdtech.jellyfin.core.presentation.downloader.DownloadPumpService
+import dev.jdtech.jellyfin.core.presentation.theme.ProvideUiScale
 import dev.jdtech.jellyfin.core.presentation.posters.LocalPosterSize
 import dev.jdtech.jellyfin.core.presentation.session.LocalServerSession
 import dev.jdtech.jellyfin.core.presentation.spoiler.LocalSpoilers
@@ -72,7 +73,7 @@ class MainActivity : AppCompatActivity() {
             if ((application as BaseApplication).databaseReady.await()) {
                 showMainContent()
             } else {
-                setContent { FindroidTheme { DatabaseStartupError() } }
+                setContent { ProvideUiScale { FindroidTheme { DatabaseStartupError() } } }
             }
         }
     }
@@ -97,10 +98,11 @@ class MainActivity : AppCompatActivity() {
                     )
                 }
 
-            FindroidTheme(
-                dynamicColor = state.isDynamicColors,
-                useSystemFont = state.useSystemFont,
-            ) {
+            ProvideUiScale {
+                FindroidTheme(
+                    dynamicColor = state.isDynamicColors,
+                    useSystemFont = state.useSystemFont,
+                ) {
                 if (!state.isLoading) {
                     CompositionLocalProvider(
                         LocalSpoilers provides Spoilers(state.hideSpoilers),
@@ -129,6 +131,7 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                 }
+            }
             }
         }
     }

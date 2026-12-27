@@ -9,6 +9,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.TransformOrigin
 import dev.jdtech.jellyfin.core.presentation.ephyra.EphyraMotion
+import dev.jdtech.jellyfin.core.presentation.theme.ProvideUiScale
 import dev.jdtech.jellyfin.presentation.theme.FindroidTheme
 
 /**
@@ -23,12 +24,14 @@ fun PlayerTheme(
     useSystemFont: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    FindroidTheme(
-        darkTheme = true,
-        dynamicColor = dynamicColor,
-        useSystemFont = useSystemFont,
-        content = content,
-    )
+    ProvideUiScale {
+        FindroidTheme(
+            darkTheme = true,
+            dynamicColor = dynamicColor,
+            useSystemFont = useSystemFont,
+            content = content,
+        )
+    }
 }
 
 /**

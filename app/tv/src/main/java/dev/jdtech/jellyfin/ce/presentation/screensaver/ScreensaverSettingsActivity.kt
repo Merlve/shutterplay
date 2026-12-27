@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import dagger.hilt.android.AndroidEntryPoint
+import dev.jdtech.jellyfin.core.presentation.theme.ProvideUiScale
 import dev.jdtech.jellyfin.presentation.theme.FindroidTheme
 import dev.jdtech.jellyfin.settings.domain.AppPreferences
 import javax.inject.Inject
@@ -17,8 +18,13 @@ class ScreensaverSettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            FindroidTheme {
-                ScreensaverSettingsScreen(appPreferences = appPreferences, onBack = { finish() })
+            ProvideUiScale {
+                FindroidTheme {
+                    ScreensaverSettingsScreen(
+                        appPreferences = appPreferences,
+                        onBack = { finish() },
+                    )
+                }
             }
         }
     }
