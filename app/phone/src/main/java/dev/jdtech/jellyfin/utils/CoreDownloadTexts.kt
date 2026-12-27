@@ -23,7 +23,7 @@ object CoreDownloadTexts : DownloadTexts {
 
     override val failedNotificationIcon: Int = CoreR.drawable.ic_x
 
-    override val progressNotificationIcon: Int = CoreR.drawable.ic_download
+    override val progressNotificationIcon: Int = CoreR.drawable.ic_notification
 
     override val waiting: Int = CoreR.string.download_queued
 

@@ -4,7 +4,7 @@
  * used, so syncing with Findroid never changes our version.
  */
 object EphyraVersion {
-    const val NAME = "3.0.3"
+    const val NAME = "3.0.4"
 
     private val parts =
         NAME.split(".").map { it.toInt() }.also {
@@ -20,8 +20,8 @@ object EphyraVersion {
      *
      * F-Droid's checkupdates parses CODE via regex: const val CODE = (\d+)
      */
-    const val CODE = 3000300
-    const val TV_CODE = 3000301
+    const val CODE = 3000400
+    const val TV_CODE = 3000401
 
     init {
         val expected = MAJOR * 1_000_000 + MINOR * 10_000 + PATCH * 100

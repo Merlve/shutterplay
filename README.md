@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="images/branding/ephyra/ephyra-banner.png" alt="Ephyra: a Jellyfin client for your phone, tablet and TV" width="720">
+  <img src="images/shutterplay-icon.png" alt="ShutterPlay" width="160">
 </p>
 
 <p align="center">
