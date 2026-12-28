@@ -118,18 +118,20 @@ object VideoMetadataParser {
                                 resolutionLabels.add(it)
                             }
 
-                            if (height != null && width != null) {
+                            val streamHeight = height
+                            val streamWidth = width
+                            if (streamHeight != null && streamWidth != null) {
                                 resolution.add(
                                     when {
-                                        height <= 576 && width <= 1024 -> {
+                                        streamHeight <= 576 && streamWidth <= 1024 -> {
                                             Resolution.SD
                                         }
 
-                                        height <= 1080 && width <= 1920 -> {
+                                        streamHeight <= 1080 && streamWidth <= 1920 -> {
                                             Resolution.HD
                                         }
 
-                                        height <= 2160 && width <= 3840 -> {
+                                        streamHeight <= 2160 && streamWidth <= 3840 -> {
                                             Resolution.UHD
                                         }
 
