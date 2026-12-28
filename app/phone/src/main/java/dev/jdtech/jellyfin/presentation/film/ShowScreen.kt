@@ -71,6 +71,7 @@ import dev.jdtech.jellyfin.presentation.film.components.AirScheduleText
 import dev.jdtech.jellyfin.presentation.film.components.ArtworkColors
 import dev.jdtech.jellyfin.presentation.film.components.ArtworkPlacement
 import dev.jdtech.jellyfin.presentation.film.components.CriticRating
+import dev.jdtech.jellyfin.presentation.film.components.DetailActionButtons
 import dev.jdtech.jellyfin.presentation.film.components.DetailHeroHeader
 import dev.jdtech.jellyfin.presentation.film.components.DetailTopBar
 import dev.jdtech.jellyfin.presentation.film.components.Direction
@@ -79,7 +80,6 @@ import dev.jdtech.jellyfin.presentation.film.components.DownloadUnwatchedDialog
 import dev.jdtech.jellyfin.presentation.film.components.ExternalLinksRow
 import dev.jdtech.jellyfin.presentation.film.components.ExternalRatingsRow
 import dev.jdtech.jellyfin.presentation.film.components.InfoText
-import dev.jdtech.jellyfin.presentation.film.components.ItemButtonsBar
 import dev.jdtech.jellyfin.presentation.film.components.ItemCard
 import dev.jdtech.jellyfin.presentation.film.components.ItemPoster
 import dev.jdtech.jellyfin.presentation.film.components.ItemsRow
@@ -330,7 +330,7 @@ private fun ShowScreenLayout(
                         state.externalRatings,
                         Modifier.padding(bottom = MaterialTheme.spacings.small),
                     )
-                    ItemButtonsBar(
+                    DetailActionButtons(
                         item = show,
                         downloaderState =
                             if (state.seasons.isNotEmpty()) DownloaderState() else null,
@@ -350,7 +350,6 @@ private fun ShowScreenLayout(
                                 false -> onAction(ShowAction.MarkAsFavorite)
                             }
                         },
-                        onTrailerClick = { uri -> onAction(ShowAction.PlayTrailer(uri)) },
                         onDownloadClick = {
                             if (state.downloadableSeasons.isNotEmpty()) {
                                 seasonSelectionDialogOpen = true
@@ -366,7 +365,6 @@ private fun ShowScreenLayout(
                             state.seasonDownloadInfo.values.any {
                                 it.canDownload && it.downloadedCount < it.totalCount
                             },
-                        showPlayedAndFavorite = false,
                     )
                     Spacer(Modifier.height(MaterialTheme.spacings.small))
                     show.tagline?.let { tagline ->
@@ -478,28 +476,9 @@ private fun ShowScreenLayout(
 
         LightStatusBarOverArtwork(artwork.hasArtwork, rememberTopBarBackgroundAlpha(scrollState))
         DetailTopBar(
-            played = state.show?.played == true,
-            favorite = state.show?.favorite == true,
             onBackClick = { onAction(ShowAction.OnBackClick) },
-            onMarkAsPlayedClick = {
-                state.show?.let { show ->
-                    when (show.played) {
-                        true -> onAction(ShowAction.UnmarkAsPlayed)
-                        false -> onAction(ShowAction.MarkAsPlayed)
-                    }
-                }
-            },
-            onMarkAsFavoriteClick = {
-                state.show?.let { show ->
-                    when (show.favorite) {
-                        true -> onAction(ShowAction.UnmarkAsFavorite)
-                        false -> onAction(ShowAction.MarkAsFavorite)
-                    }
-                }
-            },
             backgroundAlpha = rememberTopBarBackgroundAlpha(scrollState),
             overArtwork = artwork.hasArtwork,
-            showItemActions = state.show != null,
         )
 
         if (seasonSelectionDialogOpen && state.downloadableSeasons.isNotEmpty()) {

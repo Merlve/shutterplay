@@ -71,7 +71,6 @@ fun ItemButtonsBar(
     hasMoreToDownload: Boolean = false,
     /** CE (#638): when set, a Shuffle button next to Play (shows and seasons). */
     onShuffleClick: (() -> Unit)? = null,
-    showPlayedAndFavorite: Boolean = true,
 ) {
     // Read inside this composable so a progress tick only recomposes the buttons bar, not the
     // screen that hosts it.
@@ -230,41 +229,38 @@ fun ItemButtonsBar(
                         }
                     }
                 }
-                if (showPlayedAndFavorite) {
-                    // CE (#397): watched fills the button, so the state reads without telling two
-                    // tints apart; TalkBack hears it as checked or not.
-                    FilledTonalIconToggleButton(
-                        checked = item.played,
-                        onCheckedChange = { onMarkAsPlayedClick() },
-                        colors =
-                            IconButtonDefaults.filledTonalIconToggleButtonColors(
-                                checkedContainerColor = MaterialTheme.colorScheme.tertiary,
-                                checkedContentColor = MaterialTheme.colorScheme.onTertiary,
-                            ),
-                    ) {
-                        Icon(
-                            painter = painterResource(CoreR.drawable.ic_check),
-                            contentDescription =
-                                stringResource(CoreR.string.check_button_description),
-                        )
-                    }
-                    FilledTonalIconButton(onClick = onMarkAsFavoriteClick) {
-                        when (item.favorite) {
-                            true -> {
-                                Icon(
-                                    painter = painterResource(CoreR.drawable.ic_heart_filled),
-                                    contentDescription =
-                                        stringResource(CoreR.string.favorite_button_description),
-                                    tint = MaterialTheme.colorScheme.tertiary,
-                                )
-                            }
-                            false -> {
-                                Icon(
-                                    painter = painterResource(CoreR.drawable.ic_heart),
-                                    contentDescription =
-                                        stringResource(CoreR.string.favorite_button_description),
-                                )
-                            }
+                // CE (#397): watched fills the button, so the state reads without telling two
+                // tints apart; TalkBack hears it as checked or not.
+                FilledTonalIconToggleButton(
+                    checked = item.played,
+                    onCheckedChange = { onMarkAsPlayedClick() },
+                    colors =
+                        IconButtonDefaults.filledTonalIconToggleButtonColors(
+                            checkedContainerColor = MaterialTheme.colorScheme.tertiary,
+                            checkedContentColor = MaterialTheme.colorScheme.onTertiary,
+                        ),
+                ) {
+                    Icon(
+                        painter = painterResource(CoreR.drawable.ic_check),
+                        contentDescription = stringResource(CoreR.string.check_button_description),
+                    )
+                }
+                FilledTonalIconButton(onClick = onMarkAsFavoriteClick) {
+                    when (item.favorite) {
+                        true -> {
+                            Icon(
+                                painter = painterResource(CoreR.drawable.ic_heart_filled),
+                                contentDescription =
+                                    stringResource(CoreR.string.favorite_button_description),
+                                tint = MaterialTheme.colorScheme.tertiary,
+                            )
+                        }
+                        false -> {
+                            Icon(
+                                painter = painterResource(CoreR.drawable.ic_heart),
+                                contentDescription =
+                                    stringResource(CoreR.string.favorite_button_description),
+                            )
                         }
                     }
                 }

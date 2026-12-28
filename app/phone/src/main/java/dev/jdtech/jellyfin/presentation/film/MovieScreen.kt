@@ -65,6 +65,7 @@ import dev.jdtech.jellyfin.presentation.film.components.ActorsRow
 import dev.jdtech.jellyfin.presentation.film.components.ArtworkColors
 import dev.jdtech.jellyfin.presentation.film.components.ArtworkPlacement
 import dev.jdtech.jellyfin.presentation.film.components.CriticRating
+import dev.jdtech.jellyfin.presentation.film.components.DetailActionButtons
 import dev.jdtech.jellyfin.presentation.film.components.DetailHeroHeader
 import dev.jdtech.jellyfin.presentation.film.components.DetailTopBar
 import dev.jdtech.jellyfin.presentation.film.components.Direction
@@ -72,7 +73,6 @@ import dev.jdtech.jellyfin.presentation.film.components.DownloadQualityDialog
 import dev.jdtech.jellyfin.presentation.film.components.ExternalLinksRow
 import dev.jdtech.jellyfin.presentation.film.components.ExternalRatingsRow
 import dev.jdtech.jellyfin.presentation.film.components.InfoText
-import dev.jdtech.jellyfin.presentation.film.components.ItemButtonsBar
 import dev.jdtech.jellyfin.presentation.film.components.ItemsRow
 import dev.jdtech.jellyfin.presentation.film.components.LoadingOrError
 import dev.jdtech.jellyfin.presentation.film.components.MediaInfoSheet
@@ -336,7 +336,7 @@ private fun MovieScreenLayout(
                         )
                         Spacer(Modifier.height(MaterialTheme.spacings.small))
                     }
-                    ItemButtonsBar(
+                    DetailActionButtons(
                         item = movie,
                         downloaderStateProvider = downloaderState,
                         onPlayClick = { startFromBeginning ->
@@ -362,7 +362,6 @@ private fun MovieScreenLayout(
                                 false -> onAction(MovieAction.MarkAsFavorite)
                             }
                         },
-                        onTrailerClick = { uri -> onAction(MovieAction.PlayTrailer(uri)) },
                         onDownloadClick = { downloadQualityDialogOpen = true },
                         onDownloadCancelClick = {
                             onDownloaderAction(DownloaderAction.CancelDownload(movie))
@@ -370,7 +369,6 @@ private fun MovieScreenLayout(
                         onDownloadDeleteClick = {
                             onDownloaderAction(DownloaderAction.DeleteDownload(movie))
                         },
-                        showPlayedAndFavorite = false,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(MaterialTheme.spacings.small))
@@ -416,28 +414,9 @@ private fun MovieScreenLayout(
 
         LightStatusBarOverArtwork(artwork.hasArtwork, rememberTopBarBackgroundAlpha(scrollState))
         DetailTopBar(
-            played = state.movie?.played == true,
-            favorite = state.movie?.favorite == true,
             onBackClick = { onAction(MovieAction.OnBackClick) },
-            onMarkAsPlayedClick = {
-                state.movie?.let { movie ->
-                    when (movie.played) {
-                        true -> onAction(MovieAction.UnmarkAsPlayed)
-                        false -> onAction(MovieAction.MarkAsPlayed)
-                    }
-                }
-            },
-            onMarkAsFavoriteClick = {
-                state.movie?.let { movie ->
-                    when (movie.favorite) {
-                        true -> onAction(MovieAction.UnmarkAsFavorite)
-                        false -> onAction(MovieAction.MarkAsFavorite)
-                    }
-                }
-            },
             backgroundAlpha = rememberTopBarBackgroundAlpha(scrollState),
             overArtwork = artwork.hasArtwork,
-            showItemActions = state.movie != null,
         )
 
         if (downloadQualityDialogOpen) {

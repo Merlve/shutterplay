@@ -1,6 +1,9 @@
 package dev.jdtech.jellyfin.presentation.film.components
 
 import android.graphics.Bitmap
+import android.os.Environment
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -8,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,11 +21,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,33 +37,50 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import dev.jdtech.jellyfin.core.R as CoreR
+import dev.jdtech.jellyfin.core.presentation.downloader.DownloaderState
 import dev.jdtech.jellyfin.domain.catalog.model.Item
+import dev.jdtech.jellyfin.domain.catalog.model.getVersions
+import dev.jdtech.jellyfin.domain.catalog.model.isDownloaded
+import dev.jdtech.jellyfin.domain.common.model.MediaSourceId
+import dev.jdtech.jellyfin.domain.common.rule.Ticks
+import dev.jdtech.jellyfin.domain.downloads.model.DownloadStageView
+import dev.jdtech.jellyfin.domain.downloads.model.DownloadState
+import dev.jdtech.jellyfin.domain.downloads.model.downloadState
 import dev.jdtech.jellyfin.presentation.cast.CastTopBarButton
 import dev.jdtech.jellyfin.presentation.theme.spacings
 import dev.jdtech.jellyfin.presentation.utils.Layout
+import dev.jdtech.jellyfin.presentation.utils.LocalServerStatus
 import dev.jdtech.jellyfin.presentation.utils.drawFadeIntoPage
 import dev.jdtech.jellyfin.presentation.utils.parallaxLayoutModifier
 import dev.jdtech.jellyfin.presentation.utils.rememberSafePadding
 import dev.jdtech.jellyfin.utils.copyOnLongClick
 
 /**
- * Tall (~60% screen height) edge-to-edge backdrop header for phone Movie and Show detail pages.
+ * Edge-to-edge backdrop header (~40% screen height) for phone Movie and Show detail pages.
  * Smoothly fades into [pageColor] at the bottom with the item's Jellyfin logo (or centered text
  * title fallback) centred over the fade.
  */
@@ -99,7 +123,7 @@ fun DetailHeroHeader(
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val windowHeight =
             with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
-        val headerHeight = maxOf(360.dp, windowHeight * 0.60f)
+        val headerHeight = maxOf(240.dp, windowHeight * 0.40f)
 
         Box(modifier = Modifier.fillMaxWidth().height(headerHeight).clipToBounds()) {
             ArtworkBackdrop(
@@ -113,7 +137,7 @@ fun DetailHeroHeader(
             Canvas(modifier = Modifier.fillMaxSize()) {
                 drawFadeIntoPage(
                     background = pageColor,
-                    fadeTop = size.height * 0.55f,
+                    fadeTop = size.height * 0.50f,
                     fadeBottom = size.height,
                 )
             }
@@ -180,24 +204,18 @@ private fun DetailLogoOrTitle(
 }
 
 /**
- * Plain-icon top bar for phone Movie and Show detail pages: Back on the left, Watched and
- * Favourite on the right, with a soft shadow for legibility over artwork and no circle backgrounds.
+ * Minimal top bar for phone Movie and Show detail pages: Back arrow on the left (no Home,
+ * Watched, or Favourite buttons), with a soft shadow for legibility over artwork.
  */
 @Composable
 fun DetailTopBar(
-    played: Boolean,
-    favorite: Boolean,
     onBackClick: () -> Unit,
-    onMarkAsPlayedClick: () -> Unit,
-    onMarkAsFavoriteClick: () -> Unit,
     backgroundAlpha: () -> Float = { 0f },
     overArtwork: Boolean = true,
-    showItemActions: Boolean = true,
 ) {
     val safePadding = rememberSafePadding()
     val backgroundColor = MaterialTheme.colorScheme.background
     val iconColor = if (overArtwork) Color.White else MaterialTheme.colorScheme.onSurface
-    val activeAccent = MaterialTheme.colorScheme.primary
     val plainColors =
         IconButtonDefaults.iconButtonColors(
             containerColor = Color.Transparent,
@@ -234,7 +252,6 @@ fun DetailTopBar(
                         bottom = MaterialTheme.spacings.small,
                     ),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.extraSmall),
         ) {
             IconButton(onClick = onBackClick, colors = plainColors) {
                 ShadowedTopBarIcon(
@@ -245,40 +262,303 @@ fun DetailTopBar(
                 )
             }
             Spacer(modifier = Modifier.weight(1f))
-            if (showItemActions) {
-                IconToggleButton(
-                    checked = played,
-                    onCheckedChange = { onMarkAsPlayedClick() },
-                    colors =
-                        IconButtonDefaults.iconToggleButtonColors(
-                            containerColor = Color.Transparent,
-                            checkedContainerColor = Color.Transparent,
-                            contentColor = iconColor,
-                            checkedContentColor = activeAccent,
-                        ),
-                ) {
-                    ShadowedTopBarIcon(
-                        painter = painterResource(CoreR.drawable.ic_check),
-                        contentDescription = stringResource(CoreR.string.check_button_description),
-                        tint = if (played) activeAccent else iconColor,
-                        showShadow = overArtwork,
-                    )
+            CastTopBarButton(colors = plainColors, overArtwork = overArtwork)
+        }
+    }
+}
+
+/**
+ * Wide, centred, fully rounded Play button above an evenly spaced centred row of circular action
+ * buttons: Watched, Favourite, Download, and (for shows) Play Random Episode.
+ */
+@Composable
+fun DetailActionButtons(
+    item: Item,
+    onPlayClick: (startFromBeginning: Boolean) -> Unit,
+    onMarkAsPlayedClick: () -> Unit,
+    onMarkAsFavoriteClick: () -> Unit,
+    onDownloadClick: () -> Unit,
+    onDownloadCancelClick: () -> Unit,
+    onDownloadDeleteClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    downloaderState: DownloaderState? = null,
+    downloaderStateProvider: (() -> DownloaderState)? = null,
+    canPlay: Boolean = true,
+    canDownload: Boolean = item.canDownload,
+    isDownloaded: Boolean = item.isDownloaded(),
+    onPlayVersionClick: ((startFromBeginning: Boolean, mediaSourceId: MediaSourceId) -> Unit)? =
+        null,
+    hasMoreToDownload: Boolean = false,
+    onShuffleClick: (() -> Unit)? = null,
+) {
+    val currentDownloaderState = downloaderStateProvider?.invoke() ?: downloaderState
+    val context = LocalContext.current
+    val serverAway = LocalServerStatus.current.confirmedUnreachable
+
+    var cancelDownloadDialogOpen by remember { mutableStateOf(false) }
+    var deleteDownloadDialogOpen by remember { mutableStateOf(false) }
+
+    val versions = remember(item.sources) { item.getVersions() }
+    var versionDialogStartFromBeginning by remember { mutableStateOf<Boolean?>(null) }
+    val onPlay = { startFromBeginning: Boolean ->
+        if (onPlayVersionClick != null && versions.size > 1) {
+            versionDialogStartFromBeginning = startFromBeginning
+        } else {
+            onPlayClick(startFromBeginning)
+        }
+    }
+
+    val storageLocations = remember { context.getExternalFilesDirs(null) }
+    val isDownloading = currentDownloaderState?.isDownloading == true
+    val runtimeMinutesLeft =
+        remember(item.playbackPositionTicks, item.runtimeTicks) {
+            Ticks.toMinutes(item.runtimeTicks - item.playbackPositionTicks)
+        }
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
+    ) {
+        Button(
+            onClick = { onPlay(false) },
+            enabled = item.canPlay && canPlay,
+            shape = CircleShape,
+            contentPadding = PaddingValues(vertical = 14.dp, horizontal = 24.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Icon(
+                painter = painterResource(CoreR.drawable.ic_play),
+                contentDescription = stringResource(CoreR.string.play_button_description),
+            )
+            Spacer(modifier = Modifier.size(MaterialTheme.spacings.small))
+            Text(
+                text =
+                    if (item.playbackPositionTicks > 0) {
+                        stringResource(CoreR.string.runtime_minutes_left, runtimeMinutesLeft)
+                    } else {
+                        stringResource(CoreR.string.play)
+                    },
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DetailCircleActionButton(
+                painter = painterResource(CoreR.drawable.ic_check),
+                contentDescription = stringResource(CoreR.string.check_button_description),
+                selected = item.played,
+                onClick = onMarkAsPlayedClick,
+                modifier =
+                    Modifier.semantics {
+                        role = Role.Checkbox
+                        toggleableState = ToggleableState(item.played)
+                    },
+            )
+
+            DetailCircleActionButton(
+                painter =
+                    painterResource(
+                        if (item.favorite) CoreR.drawable.ic_heart_filled else CoreR.drawable.ic_heart,
+                    ),
+                contentDescription = stringResource(CoreR.string.favorite_button_description),
+                selected = item.favorite,
+                onClick = onMarkAsFavoriteClick,
+            )
+
+            val downloadEnabled =
+                isDownloading ||
+                    isDownloaded ||
+                    (currentDownloaderState != null && canDownload && !serverAway)
+            val isDownloadFailed = currentDownloaderState?.stage == DownloadStageView.FAILED
+            val isDownloadQueued = currentDownloaderState?.stage == DownloadStageView.QUEUED
+            val downloadAction: () -> Unit = {
+                when {
+                    isDownloadFailed -> onDownloadClick()
+                    isDownloading -> cancelDownloadDialogOpen = true
+                    isDownloaded && !hasMoreToDownload -> deleteDownloadDialogOpen = true
+                    canDownload && !serverAway -> onDownloadClick()
+                    isDownloaded -> deleteDownloadDialogOpen = true
                 }
-                IconButton(onClick = onMarkAsFavoriteClick, colors = plainColors) {
-                    ShadowedTopBarIcon(
-                        painter =
-                            painterResource(
-                                if (favorite) CoreR.drawable.ic_heart_filled
-                                else CoreR.drawable.ic_heart,
-                            ),
-                        contentDescription =
-                            stringResource(CoreR.string.favorite_button_description),
-                        tint = if (favorite) activeAccent else iconColor,
-                        showShadow = overArtwork,
+            }
+            val downloadIcon =
+                when {
+                    isDownloadFailed -> CoreR.drawable.ic_rotate_ccw
+                    isDownloading -> CoreR.drawable.ic_x
+                    isDownloaded && !hasMoreToDownload -> CoreR.drawable.ic_trash
+                    else -> CoreR.drawable.ic_download
+                }
+            val downloadDescription =
+                when {
+                    isDownloadFailed -> stringResource(CoreR.string.retry)
+                    isDownloading -> stringResource(CoreR.string.cancel_download_button)
+                    isDownloaded && !hasMoreToDownload ->
+                        stringResource(CoreR.string.delete_download)
+                    else -> stringResource(CoreR.string.download_button_description)
+                }
+            DetailCircleActionButton(
+                painter = painterResource(downloadIcon),
+                contentDescription = downloadDescription,
+                selected = isDownloaded && !isDownloading,
+                enabled = downloadEnabled,
+                progress =
+                    if (isDownloading && !isDownloadQueued && !isDownloadFailed) {
+                        currentDownloaderState?.progress?.coerceIn(0f, 1f)
+                    } else {
+                        null
+                    },
+                indeterminate = isDownloadQueued,
+                onClick = downloadAction,
+            )
+
+            if (onShuffleClick != null) {
+                DetailCircleActionButton(
+                    painter = painterResource(CoreR.drawable.ic_shuffle),
+                    contentDescription = stringResource(CoreR.string.shuffle),
+                    selected = false,
+                    enabled = item.canPlay && canPlay,
+                    onClick = onShuffleClick,
+                )
+            }
+        }
+
+        if (currentDownloaderState != null) {
+            AnimatedVisibility(currentDownloaderState.isDownloading) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    DownloaderCard(
+                        state = currentDownloaderState,
+                        onCancelClick = { cancelDownloadDialogOpen = true },
+                        onRetryClick = onDownloadClick,
                     )
                 }
             }
-            CastTopBarButton(colors = plainColors, overArtwork = overArtwork)
+        }
+        if (
+            currentDownloaderState != null &&
+                !currentDownloaderState.isDownloading &&
+                isDownloaded
+        ) {
+            val localSource =
+                item.sources.firstOrNull { it.downloadState == DownloadState.FINISHED }
+            if (localSource != null) {
+                val label =
+                    remember(localSource.path) {
+                        val dir = storageLocations.firstOrNull { dir ->
+                            dir != null && localSource.path.startsWith(dir.path)
+                        }
+                        val isExternal =
+                            dir != null && Environment.isExternalStorageRemovable(dir)
+                        context.getString(
+                            CoreR.string.downloaded_to,
+                            if (isExternal) context.getString(CoreR.string.external)
+                            else context.getString(CoreR.string.internal),
+                        )
+                    }
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+
+    if (cancelDownloadDialogOpen) {
+        CancelDownloadDialog(
+            onCancel = {
+                onDownloadCancelClick()
+                cancelDownloadDialogOpen = false
+            },
+            onDismiss = { cancelDownloadDialogOpen = false },
+        )
+    }
+
+    if (deleteDownloadDialogOpen) {
+        DeleteDownloadDialog(
+            onDelete = {
+                onDownloadDeleteClick()
+                deleteDownloadDialogOpen = false
+            },
+            onDismiss = { deleteDownloadDialogOpen = false },
+        )
+    }
+
+    versionDialogStartFromBeginning?.let { startFromBeginning ->
+        VersionDialog(
+            versions = versions,
+            onSelect = { mediaSourceId ->
+                versionDialogStartFromBeginning = null
+                onPlayVersionClick?.invoke(startFromBeginning, mediaSourceId)
+            },
+            onDismiss = { versionDialogStartFromBeginning = null },
+        )
+    }
+}
+
+@Composable
+private fun DetailCircleActionButton(
+    painter: Painter,
+    contentDescription: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    progress: Float? = null,
+    indeterminate: Boolean = false,
+) {
+    val darkSurface = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val containerColor =
+        if (selected) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            onSurface.copy(alpha = if (darkSurface) 0.14f else 0.08f)
+        }
+    val borderColor =
+        if (selected) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            onSurface.copy(alpha = if (darkSurface) 0.30f else 0.22f)
+        }
+    val contentColor =
+        if (selected) {
+            MaterialTheme.colorScheme.onPrimary
+        } else {
+            onSurface
+        }
+
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = CircleShape,
+        color = containerColor,
+        contentColor = contentColor,
+        border = BorderStroke(1.dp, borderColor),
+        modifier = modifier.size(52.dp).alpha(if (enabled) 1f else 0.38f),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            if (indeterminate) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(44.dp),
+                    strokeWidth = 2.5.dp,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            } else if (progress != null) {
+                CircularProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.size(44.dp),
+                    strokeWidth = 2.5.dp,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            Icon(
+                painter = painter,
+                contentDescription = contentDescription,
+                modifier = Modifier.size(22.dp),
+            )
         }
     }
 }
