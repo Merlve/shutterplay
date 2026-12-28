@@ -406,7 +406,8 @@ private fun ShowScreenLayout(
                         Spacer(Modifier.height(MaterialTheme.spacings.small))
                         Column(
                             modifier =
-                                Modifier.widthIn(max = 420.dp)
+                                Modifier.fillMaxWidth(0.7f)
+                                    .widthIn(max = 294.dp)
                                     .clip(MaterialTheme.shapes.small)
                                     .then(
                                         if (hidden) {
@@ -423,12 +424,15 @@ private fun ShowScreenLayout(
                             ItemPoster(
                                 item = nextUp,
                                 direction = Direction.HORIZONTAL,
-                                modifier = Modifier.clip(MaterialTheme.shapes.medium),
+                                modifier =
+                                    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium),
                             )
                             Spacer(Modifier.height(MaterialTheme.spacings.extraSmall))
                             Text(
                                 text = spoilerFreeEpisodeLine(nextUp, hidden),
                                 style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                         Spacer(Modifier.height(MaterialTheme.spacings.medium))
