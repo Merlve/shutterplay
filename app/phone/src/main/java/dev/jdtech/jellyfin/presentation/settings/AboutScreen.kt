@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.recalculateWindowInsets
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Card
@@ -39,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
@@ -62,7 +65,6 @@ import dev.jdtech.jellyfin.about.hdrText
 import dev.jdtech.jellyfin.about.installSourceText
 import dev.jdtech.jellyfin.about.resolutionText
 import dev.jdtech.jellyfin.core.R as CoreR
-import dev.jdtech.jellyfin.presentation.components.SwimmingJellyfish
 import dev.jdtech.jellyfin.presentation.theme.FindroidTheme
 import dev.jdtech.jellyfin.presentation.theme.spacings
 import dev.jdtech.jellyfin.settings.R as SettingsR
@@ -295,8 +297,13 @@ private fun Header(info: AboutInfo?) {
         modifier = Modifier.fillMaxWidth().padding(bottom = MaterialTheme.spacings.small),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // Tap it. Then tap it six more times. Or hold it.
-        SwimmingJellyfish()
+        Image(
+            painter = painterResource(CoreR.drawable.ic_logo),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.size(100.dp),
+        )
+        Spacer(Modifier.height(MaterialTheme.spacings.small))
         Text(
             text = stringResource(CoreR.string.app_name),
             style = MaterialTheme.typography.headlineMedium,
