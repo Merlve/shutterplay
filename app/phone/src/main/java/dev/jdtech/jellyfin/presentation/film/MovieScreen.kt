@@ -2,6 +2,7 @@ package dev.jdtech.jellyfin.presentation.film
 
 import android.content.Intent
 import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,17 +17,21 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
@@ -34,7 +39,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -58,16 +62,17 @@ import dev.jdtech.jellyfin.film.presentation.movie.MovieState
 import dev.jdtech.jellyfin.film.presentation.movie.MovieViewModel
 import dev.jdtech.jellyfin.presentation.cast.LocalCastPlayback
 import dev.jdtech.jellyfin.presentation.film.components.ActorsRow
+import dev.jdtech.jellyfin.presentation.film.components.ArtworkColors
 import dev.jdtech.jellyfin.presentation.film.components.ArtworkPlacement
 import dev.jdtech.jellyfin.presentation.film.components.CriticRating
+import dev.jdtech.jellyfin.presentation.film.components.DetailHeroHeader
+import dev.jdtech.jellyfin.presentation.film.components.DetailTopBar
 import dev.jdtech.jellyfin.presentation.film.components.Direction
 import dev.jdtech.jellyfin.presentation.film.components.DownloadQualityDialog
 import dev.jdtech.jellyfin.presentation.film.components.ExternalLinksRow
 import dev.jdtech.jellyfin.presentation.film.components.ExternalRatingsRow
 import dev.jdtech.jellyfin.presentation.film.components.InfoText
 import dev.jdtech.jellyfin.presentation.film.components.ItemButtonsBar
-import dev.jdtech.jellyfin.presentation.film.components.ItemHeader
-import dev.jdtech.jellyfin.presentation.film.components.ItemTopBar
 import dev.jdtech.jellyfin.presentation.film.components.ItemsRow
 import dev.jdtech.jellyfin.presentation.film.components.LoadingOrError
 import dev.jdtech.jellyfin.presentation.film.components.MediaInfoSheet
@@ -75,8 +80,13 @@ import dev.jdtech.jellyfin.presentation.film.components.OverviewText
 import dev.jdtech.jellyfin.presentation.film.components.TaglineText
 import dev.jdtech.jellyfin.presentation.film.components.VideoMetadataBar
 import dev.jdtech.jellyfin.presentation.film.components.WatchHistoryText
+import dev.jdtech.jellyfin.presentation.film.components.extractArtworkColors
+import dev.jdtech.jellyfin.presentation.film.components.rememberArtworkColorScheme
 import dev.jdtech.jellyfin.presentation.film.components.rememberArtworkState
 import dev.jdtech.jellyfin.presentation.film.components.rememberTopBarBackgroundAlpha
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import dev.jdtech.jellyfin.presentation.theme.FindroidTheme
 import dev.jdtech.jellyfin.presentation.theme.spacings
 import dev.jdtech.jellyfin.presentation.utils.LightStatusBarOverArtwork
@@ -226,49 +236,40 @@ private fun MovieScreenLayout(
     val scrollState = rememberScrollState()
     // CE (#437): the artwork under the top bar, if any; shared by the header and the bar.
     val artwork = rememberArtworkState(state.movie, ArtworkPlacement.Header)
+    val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    var extractedColors by remember(state.movie?.id, darkTheme) { mutableStateOf<ArtworkColors?>(null) }
+    val artworkColorScheme = rememberArtworkColorScheme(extractedColors, MaterialTheme.colorScheme)
+    val coroutineScope = rememberCoroutineScope()
 
     var downloadQualityDialogOpen by remember { mutableStateOf(false) }
 
-    // #1164: the baseline profile journey finds the movie screen by this tag.
-    Box(
-        modifier =
-            Modifier.fillMaxSize()
-                .semantics { testTagsAsResourceId = true }
-                .testTag(MOVIE_SCREEN_TAG),
-    ) {
-        state.movie?.let { movie ->
-            Column(modifier = Modifier.fillMaxWidth().verticalScroll(scrollState)) {
-                ItemHeader(
-                    item = movie,
-                    scrollState = scrollState,
-                    artwork = artwork,
-                    content = {
-                        Column(
-                            modifier =
-                                Modifier.align(Alignment.BottomStart)
-                                    .padding(start = paddingStart, end = paddingEnd),
-                        ) {
-                            Text(
-                                text = movie.name,
-                                modifier = Modifier.copyOnLongClick(movie.name),
-                                overflow = TextOverflow.Ellipsis,
-                                maxLines = 3,
-                                style = MaterialTheme.typography.headlineMedium,
-                            )
-                            movie.originalTitle?.let { originalTitle ->
-                                if (originalTitle != movie.name) {
-                                    Text(
-                                        text = originalTitle,
-                                        modifier = Modifier.copyOnLongClick(originalTitle),
-                                        overflow = TextOverflow.Ellipsis,
-                                        maxLines = 1,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                    )
+    MaterialTheme(colorScheme = artworkColorScheme) {
+        CompositionLocalProvider(LocalContentColor provides artworkColorScheme.onBackground) {
+            // #1164: the baseline profile journey finds the movie screen by this tag.
+            Box(
+                modifier =
+                    Modifier.fillMaxSize()
+                        .background(artworkColorScheme.background)
+                        .semantics { testTagsAsResourceId = true }
+                        .testTag(MOVIE_SCREEN_TAG),
+            ) {
+                state.movie?.let { movie ->
+                    Column(modifier = Modifier.fillMaxWidth().verticalScroll(scrollState)) {
+                        DetailHeroHeader(
+                            item = movie,
+                            scrollState = scrollState,
+                            artwork = artwork,
+                            pageColor = artworkColorScheme.background,
+                            originalTitle = movie.originalTitle,
+                            onBitmapLoaded = { bitmap ->
+                                coroutineScope.launch {
+                                    extractedColors =
+                                        withContext(Dispatchers.Default) {
+                                            extractArtworkColors(bitmap, darkTheme)
+                                        }
                                 }
-                            }
-                        }
-                    },
-                )
+                            },
+                        )
                 Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
                     Spacer(Modifier.height(MaterialTheme.spacings.small))
                     Row(
@@ -369,6 +370,7 @@ private fun MovieScreenLayout(
                         onDownloadDeleteClick = {
                             onDownloaderAction(DownloaderAction.DeleteDownload(movie))
                         },
+                        showPlayedAndFavorite = false,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(MaterialTheme.spacings.small))
@@ -413,13 +415,29 @@ private fun MovieScreenLayout(
             }
 
         LightStatusBarOverArtwork(artwork.hasArtwork, rememberTopBarBackgroundAlpha(scrollState))
-        ItemTopBar(
-            hasBackButton = true,
-            hasHomeButton = true,
+        DetailTopBar(
+            played = state.movie?.played == true,
+            favorite = state.movie?.favorite == true,
+            onBackClick = { onAction(MovieAction.OnBackClick) },
+            onMarkAsPlayedClick = {
+                state.movie?.let { movie ->
+                    when (movie.played) {
+                        true -> onAction(MovieAction.UnmarkAsPlayed)
+                        false -> onAction(MovieAction.MarkAsPlayed)
+                    }
+                }
+            },
+            onMarkAsFavoriteClick = {
+                state.movie?.let { movie ->
+                    when (movie.favorite) {
+                        true -> onAction(MovieAction.UnmarkAsFavorite)
+                        false -> onAction(MovieAction.MarkAsFavorite)
+                    }
+                }
+            },
             backgroundAlpha = rememberTopBarBackgroundAlpha(scrollState),
             overArtwork = artwork.hasArtwork,
-            onBackClick = { onAction(MovieAction.OnBackClick) },
-            onHomeClick = { onAction(MovieAction.OnHomeClick) },
+            showItemActions = state.movie != null,
         )
 
         if (downloadQualityDialogOpen) {
@@ -433,6 +451,8 @@ private fun MovieScreenLayout(
                 },
                 onDismiss = { downloadQualityDialogOpen = false },
             )
+        }
+            }
         }
     }
 }

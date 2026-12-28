@@ -2,6 +2,7 @@ package dev.jdtech.jellyfin.presentation.film.components
 
 import android.os.Build
 import androidx.compose.material3.MaterialTheme
+import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
@@ -20,7 +21,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
+import coil3.request.allowHardware
 import coil3.request.crossfade
+import coil3.toBitmap
 import dev.jdtech.jellyfin.core.presentation.ephyra.backdropCrossfadeMillis
 import dev.jdtech.jellyfin.core.presentation.spoiler.LocalSpoilers
 import dev.jdtech.jellyfin.domain.catalog.model.Episode
@@ -164,6 +167,7 @@ fun ArtworkBackdrop(
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
     alignment: Alignment = Alignment.Center,
+    onBitmapLoaded: ((Bitmap) -> Unit)? = null,
 ) {
     val source = state.current ?: return
     val context = LocalContext.current
@@ -172,6 +176,11 @@ fun ArtworkBackdrop(
             ImageRequest.Builder(context)
                 .data(source.uri)
                 .crossfade(backdropCrossfadeMillis())
+                .apply {
+                    if (onBitmapLoaded != null) {
+                        allowHardware(false)
+                    }
+                }
                 .build(),
         contentDescription = contentDescription,
         modifier =
@@ -179,6 +188,9 @@ fun ArtworkBackdrop(
                 modifier.blur(HeroArtwork.StandInBlur, BlurredEdgeTreatment.Rectangle)
             } else modifier,
         placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceContainer),
+        onSuccess = { result ->
+            onBitmapLoaded?.invoke(result.result.image.toBitmap())
+        },
         onError = { state.onError() },
         contentScale = ContentScale.Crop,
         alignment = alignment,
