@@ -302,12 +302,12 @@ class AppPreferences @Inject constructor(val sharedPreferences: SharedPreference
     val subtitleOverrideEmbeddedStyles = Preference("pref_subtitle_override_embedded_styles", false)
 
     // Downloads
-    val downloadOverMobileData = Preference("pref_downloads_mobile_data", false)
+    val downloadOverMobileData = Preference("pref_downloads_mobile_data", true)
     val downloadWhenRoaming = Preference("pref_downloads_roaming", false)
     val downloadStorageIndex = Preference<String?>("pref_downloads_storage_index", null)
     val maxConcurrentDownloads = Preference("pref_downloads_max_concurrent", 2)
     // CE (#1241): the quality every download starts at, or ask each time (VideoQualities).
-    val downloadQuality = Preference("pref_downloads_quality", VideoQualities.ASK_FOR_DOWNLOAD)
+    val downloadQuality = Preference("pref_downloads_quality", 0)
     val smartDownloads = Preference("pref_downloads_smart", false)
     val smartDownloadsKeepReady = Preference("pref_downloads_smart_keep", 3)
 
