@@ -2,9 +2,12 @@ package dev.jdtech.jellyfin.presentation.film
 
 import android.content.Intent
 import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,17 +19,21 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -59,19 +66,25 @@ import dev.jdtech.jellyfin.film.presentation.episode.EpisodeState
 import dev.jdtech.jellyfin.film.presentation.episode.EpisodeViewModel
 import dev.jdtech.jellyfin.presentation.cast.LocalCastPlayback
 import dev.jdtech.jellyfin.presentation.film.components.ActorsRow
+import dev.jdtech.jellyfin.presentation.film.components.ArtworkColors
 import dev.jdtech.jellyfin.presentation.film.components.ArtworkPlacement
+import dev.jdtech.jellyfin.presentation.film.components.DetailActionButtons
+import dev.jdtech.jellyfin.presentation.film.components.DetailHeroHeader
+import dev.jdtech.jellyfin.presentation.film.components.DetailTopBar
 import dev.jdtech.jellyfin.presentation.film.components.DownloadQualityDialog
 import dev.jdtech.jellyfin.presentation.film.components.ExternalLinksRow
-import dev.jdtech.jellyfin.presentation.film.components.ItemButtonsBar
-import dev.jdtech.jellyfin.presentation.film.components.ItemHeader
-import dev.jdtech.jellyfin.presentation.film.components.ItemTopBar
 import dev.jdtech.jellyfin.presentation.film.components.LoadingOrError
 import dev.jdtech.jellyfin.presentation.film.components.MediaInfoSheet
 import dev.jdtech.jellyfin.presentation.film.components.OverviewText
 import dev.jdtech.jellyfin.presentation.film.components.VideoMetadataBar
 import dev.jdtech.jellyfin.presentation.film.components.WatchHistoryText
+import dev.jdtech.jellyfin.presentation.film.components.extractArtworkColors
+import dev.jdtech.jellyfin.presentation.film.components.rememberArtworkColorScheme
 import dev.jdtech.jellyfin.presentation.film.components.rememberArtworkState
 import dev.jdtech.jellyfin.presentation.film.components.rememberTopBarBackgroundAlpha
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import dev.jdtech.jellyfin.presentation.theme.FindroidTheme
 import dev.jdtech.jellyfin.presentation.theme.spacings
 import dev.jdtech.jellyfin.presentation.utils.LightStatusBarOverArtwork
@@ -238,42 +251,108 @@ private fun EpisodeScreenLayout(
             ArtworkPlacement.Header,
             episodeImageFirst = state.useEpisodeImages,
         )
+    val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    var extractedColors by
+        remember(state.episode?.id, darkTheme) { mutableStateOf<ArtworkColors?>(null) }
+    val artworkColorScheme = rememberArtworkColorScheme(extractedColors, MaterialTheme.colorScheme)
+    val coroutineScope = rememberCoroutineScope()
 
     var downloadQualityDialogOpen by remember { mutableStateOf(false) }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        state.episode?.let { episode ->
-            Column(modifier = Modifier.fillMaxWidth().verticalScroll(scrollState)) {
-                ItemHeader(
-                    item = episode,
-                    scrollState = scrollState,
-                    artwork = artwork,
-                    content = {
+    MaterialTheme(colorScheme = artworkColorScheme) {
+        CompositionLocalProvider(LocalContentColor provides artworkColorScheme.onBackground) {
+            Box(modifier = Modifier.fillMaxSize().background(artworkColorScheme.background)) {
+                state.episode?.let { episode ->
+                    Column(modifier = Modifier.fillMaxWidth().verticalScroll(scrollState)) {
+                        DetailHeroHeader(
+                            item = episode,
+                            scrollState = scrollState,
+                            artwork = artwork,
+                            pageColor = artworkColorScheme.background,
+                            logoUri = episode.images.showLogo,
+                            fallbackTitle = episode.seriesName.ifBlank { episode.name },
+                            onBitmapLoaded = { bitmap ->
+                                coroutineScope.launch {
+                                    extractedColors =
+                                        withContext(Dispatchers.Default) {
+                                            extractArtworkColors(bitmap, darkTheme)
+                                        }
+                                }
+                            },
+                        )
                         Column(
-                            modifier =
-                                Modifier.align(Alignment.BottomStart)
-                                    .padding(start = paddingStart, end = paddingEnd),
+                            modifier = Modifier.padding(start = paddingStart, end = paddingEnd),
                         ) {
+                            Spacer(Modifier.height(MaterialTheme.spacings.small))
                             val seasonName =
                                 episode.seasonName
-                                    ?: run {
-                                        stringResource(
-                                            CoreR.string.season_number,
-                                            episode.parentIndexNumber,
-                                        )
-                                    }
+                                    ?: stringResource(
+                                        CoreR.string.season_number,
+                                        episode.parentIndexNumber,
+                                    )
                             val episodeNumberText =
                                 stringResource(
                                     id = CoreR.string.episode_number,
                                     episode.indexNumber,
                                 )
-                            val prefixText = "$seasonName - $episodeNumberText"
-                            Text(
-                                text = prefixText,
-                                modifier = Modifier.copyOnLongClick(prefixText),
-                                maxLines = 1,
-                                style = MaterialTheme.typography.labelLarge,
-                            )
+                            FlowRow(
+                                horizontalArrangement =
+                                    Arrangement.spacedBy(MaterialTheme.spacings.extraSmall),
+                                verticalArrangement =
+                                    Arrangement.spacedBy(MaterialTheme.spacings.extraSmall),
+                            ) {
+                                if (episode.seriesName.isNotBlank()) {
+                                    Text(
+                                        text = episode.seriesName,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier =
+                                            Modifier.clickable {
+                                                onAction(
+                                                    EpisodeAction.NavigateToSeries(
+                                                        episode.seriesId,
+                                                    ),
+                                                )
+                                            },
+                                    )
+                                    Text(
+                                        text = "·",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Text(
+                                    text = seasonName,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier =
+                                        Modifier.clickable {
+                                            onAction(
+                                                EpisodeAction.NavigateToSeason(
+                                                    episode.seasonId,
+                                                    episode.seriesId,
+                                                ),
+                                            )
+                                        },
+                                )
+                                Text(
+                                    text = "·",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    text = episodeNumberText,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    modifier = Modifier.copyOnLongClick(episodeNumberText),
+                                )
+                            }
+                            Spacer(Modifier.height(MaterialTheme.spacings.extraSmall))
                             // CE (#618): hidden, the title is only the line above; holding it
                             // reveals the episode.
                             if (LocalSpoilers.current.hides(episode)) {
@@ -282,7 +361,7 @@ private fun EpisodeScreenLayout(
                                     modifier = Modifier.revealOnLongClick(episode),
                                     overflow = TextOverflow.Ellipsis,
                                     maxLines = 3,
-                                    style = MaterialTheme.typography.headlineMedium,
+                                    style = MaterialTheme.typography.headlineSmall,
                                 )
                             } else {
                                 Text(
@@ -290,145 +369,144 @@ private fun EpisodeScreenLayout(
                                     modifier = Modifier.copyOnLongClick(episode.name),
                                     overflow = TextOverflow.Ellipsis,
                                     maxLines = 3,
-                                    style = MaterialTheme.typography.headlineMedium,
+                                    style = MaterialTheme.typography.headlineSmall,
                                 )
                             }
-                        }
-                    },
-                )
-                Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
-                    Spacer(Modifier.height(MaterialTheme.spacings.small))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
-                        verticalAlignment = Alignment.Bottom,
-                    ) {
-                        episode.premiereDate?.let { premiereDate ->
-                            val locale = LocalConfiguration.current.locales.get(0)
-                            val dateText = premiereDate.format(locale)
-                            Text(
-                                text = dateText,
-                                modifier = Modifier.copyOnLongClick(dateText),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                        val runtimeText =
-                            stringResource(
-                                CoreR.string.runtime_minutes,
-                                Ticks.toMinutes(episode.runtimeTicks),
-                            )
-                        Text(
-                            text = runtimeText,
-                            modifier = Modifier.copyOnLongClick(runtimeText),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        episode.communityRating?.let { communityRating ->
-                            val ratingText = "%.1f".format(communityRating)
+                            Spacer(Modifier.height(MaterialTheme.spacings.small))
                             Row(
-                                modifier = Modifier.copyOnLongClick(ratingText),
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement =
+                                    Arrangement.spacedBy(MaterialTheme.spacings.small),
                                 verticalAlignment = Alignment.Bottom,
                             ) {
-                                Icon(
-                                    painter = painterResource(CoreR.drawable.ic_star),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.tertiary,
-                                )
-                                Spacer(Modifier.width(MaterialTheme.spacings.extraSmall))
+                                episode.premiereDate?.let { premiereDate ->
+                                    val locale = LocalConfiguration.current.locales.get(0)
+                                    val dateText = premiereDate.format(locale)
+                                    Text(
+                                        text = dateText,
+                                        modifier = Modifier.copyOnLongClick(dateText),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                }
+                                val runtimeText =
+                                    stringResource(
+                                        CoreR.string.runtime_minutes,
+                                        Ticks.toMinutes(episode.runtimeTicks),
+                                    )
                                 Text(
-                                    text = "%.1f".format(communityRating),
+                                    text = runtimeText,
+                                    modifier = Modifier.copyOnLongClick(runtimeText),
                                     style = MaterialTheme.typography.bodyMedium,
                                 )
+                                episode.communityRating?.let { communityRating ->
+                                    val ratingText = "%.1f".format(communityRating)
+                                    Row(
+                                        modifier = Modifier.copyOnLongClick(ratingText),
+                                        verticalAlignment = Alignment.Bottom,
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(CoreR.drawable.ic_star),
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.tertiary,
+                                        )
+                                        Spacer(Modifier.width(MaterialTheme.spacings.extraSmall))
+                                        Text(
+                                            text = "%.1f".format(communityRating),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                        )
+                                    }
+                                }
                             }
-                        }
-                    }
-                    Spacer(Modifier.height(MaterialTheme.spacings.small))
-                    state.videoMetadata?.let { videoMetadata ->
-                        VideoMetadataBar(videoMetadata, onInfoClick = onMediaInfoClick)
-                        Spacer(Modifier.height(MaterialTheme.spacings.small))
-                    }
-                    ItemButtonsBar(
-                        item = episode,
-                        downloaderStateProvider = downloaderState,
-                        onPlayClick = { startFromBeginning ->
-                            onAction(EpisodeAction.Play(startFromBeginning = startFromBeginning))
-                        },
-                        onPlayVersionClick = { startFromBeginning, mediaSourceId ->
-                            onAction(
-                                EpisodeAction.Play(
-                                    startFromBeginning = startFromBeginning,
-                                    mediaSourceId = mediaSourceId,
-                                ),
+                            Spacer(Modifier.height(MaterialTheme.spacings.small))
+                            state.videoMetadata?.let { videoMetadata ->
+                                VideoMetadataBar(videoMetadata, onInfoClick = onMediaInfoClick)
+                                Spacer(Modifier.height(MaterialTheme.spacings.small))
+                            }
+                            DetailActionButtons(
+                                item = episode,
+                                downloaderStateProvider = downloaderState,
+                                onPlayClick = { startFromBeginning ->
+                                    onAction(
+                                        EpisodeAction.Play(startFromBeginning = startFromBeginning),
+                                    )
+                                },
+                                onPlayVersionClick = { startFromBeginning, mediaSourceId ->
+                                    onAction(
+                                        EpisodeAction.Play(
+                                            startFromBeginning = startFromBeginning,
+                                            mediaSourceId = mediaSourceId,
+                                        ),
+                                    )
+                                },
+                                onMarkAsPlayedClick = {
+                                    when (episode.played) {
+                                        true -> onAction(EpisodeAction.UnmarkAsPlayed)
+                                        false -> onAction(EpisodeAction.MarkAsPlayed)
+                                    }
+                                },
+                                onMarkAsFavoriteClick = {
+                                    when (episode.favorite) {
+                                        true -> onAction(EpisodeAction.UnmarkAsFavorite)
+                                        false -> onAction(EpisodeAction.MarkAsFavorite)
+                                    }
+                                },
+                                onDownloadClick = { downloadQualityDialogOpen = true },
+                                onDownloadCancelClick = {
+                                    onDownloaderAction(DownloaderAction.CancelDownload(episode))
+                                },
+                                onDownloadDeleteClick = {
+                                    onDownloaderAction(DownloaderAction.DeleteDownload(episode))
+                                },
+                                modifier = Modifier.fillMaxWidth(),
                             )
-                        },
-                        onMarkAsPlayedClick = {
-                            when (episode.played) {
-                                true -> onAction(EpisodeAction.UnmarkAsPlayed)
-                                false -> onAction(EpisodeAction.MarkAsPlayed)
-                            }
-                        },
-                        onMarkAsFavoriteClick = {
-                            when (episode.favorite) {
-                                true -> onAction(EpisodeAction.UnmarkAsFavorite)
-                                false -> onAction(EpisodeAction.MarkAsFavorite)
-                            }
-                        },
-                        onTrailerClick = {},
-                        onDownloadClick = { downloadQualityDialogOpen = true },
-                        onDownloadCancelClick = {
-                            onDownloaderAction(DownloaderAction.CancelDownload(episode))
-                        },
-                        onDownloadDeleteClick = {
-                            onDownloaderAction(DownloaderAction.DeleteDownload(episode))
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Spacer(Modifier.height(MaterialTheme.spacings.small))
-                    EpisodeOverview(episode)
-                    EpisodeWatchAndLinks(episode, onAction)
-                    Spacer(Modifier.height(MaterialTheme.spacings.medium))
-                }
-                if (state.actors.isNotEmpty()) {
-                    ActorsRow(
-                        actors = state.actors,
-                        onActorClick = { personId ->
-                            onAction(EpisodeAction.NavigateToPerson(personId))
-                        },
-                        contentPadding = PaddingValues(start = paddingStart, end = paddingEnd),
-                    )
-                }
-                Spacer(Modifier.height(paddingBottom))
-            }
-        }
-            ?: run {
-                LoadingOrError(
-                    error = state.error,
-                    onRetryClick = { onAction(EpisodeAction.OnRetryClick) },
-                )
-            }
-
-        LightStatusBarOverArtwork(artwork.hasArtwork, rememberTopBarBackgroundAlpha(scrollState))
-        ItemTopBar(
-            hasBackButton = true,
-            hasHomeButton = true,
-            backgroundAlpha = rememberTopBarBackgroundAlpha(scrollState),
-            overArtwork = artwork.hasArtwork,
-            onBackClick = { onAction(EpisodeAction.OnBackClick) },
-            onHomeClick = { onAction(EpisodeAction.OnHomeClick) },
-        ) {
-            state.episode?.let { episode -> EpisodeTopBarLinks(episode, onAction) }
-        }
-
-        if (downloadQualityDialogOpen) {
-            DownloadQualityDialog(
-                capped = state.cappedDownloads,
-                onSelect = { maxBitrate ->
-                    state.episode?.let { episode ->
-                        onDownloaderAction(DownloaderAction.Download(episode, maxBitrate))
+                            Spacer(Modifier.height(MaterialTheme.spacings.small))
+                            EpisodeOverview(episode)
+                            EpisodeWatchAndLinks(episode, onAction)
+                            Spacer(Modifier.height(MaterialTheme.spacings.medium))
+                        }
+                        if (state.actors.isNotEmpty()) {
+                            ActorsRow(
+                                actors = state.actors,
+                                onActorClick = { personId ->
+                                    onAction(EpisodeAction.NavigateToPerson(personId))
+                                },
+                                contentPadding =
+                                    PaddingValues(start = paddingStart, end = paddingEnd),
+                            )
+                        }
+                        Spacer(Modifier.height(paddingBottom))
                     }
-                    downloadQualityDialogOpen = false
-                },
-                onDismiss = { downloadQualityDialogOpen = false },
-            )
+                }
+                    ?: run {
+                        LoadingOrError(
+                            error = state.error,
+                            onRetryClick = { onAction(EpisodeAction.OnRetryClick) },
+                        )
+                    }
+
+                LightStatusBarOverArtwork(
+                    artwork.hasArtwork,
+                    rememberTopBarBackgroundAlpha(scrollState),
+                )
+                DetailTopBar(
+                    onBackClick = { onAction(EpisodeAction.OnBackClick) },
+                    backgroundAlpha = rememberTopBarBackgroundAlpha(scrollState),
+                    overArtwork = artwork.hasArtwork,
+                )
+
+                if (downloadQualityDialogOpen) {
+                    DownloadQualityDialog(
+                        capped = state.cappedDownloads,
+                        onSelect = { maxBitrate ->
+                            state.episode?.let { episode ->
+                                onDownloaderAction(DownloaderAction.Download(episode, maxBitrate))
+                            }
+                            downloadQualityDialogOpen = false
+                        },
+                        onDismiss = { downloadQualityDialogOpen = false },
+                    )
+                }
+            }
         }
     }
 }

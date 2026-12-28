@@ -92,9 +92,10 @@ fun DetailHeroHeader(
     pageColor: Color,
     onBitmapLoaded: (Bitmap) -> Unit,
     originalTitle: String? = null,
+    logoUri: String? = item.images.logo,
+    fallbackTitle: String = item.name,
 ) {
     val safePadding = rememberSafePadding()
-    val logoUri = item.images.logo
     var logoFailed by remember(item.id, logoUri) { mutableStateOf(false) }
 
     if (!artwork.hasArtwork) {
@@ -110,7 +111,7 @@ fun DetailHeroHeader(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             DetailLogoOrTitle(
-                name = item.name,
+                name = fallbackTitle,
                 originalTitle = originalTitle,
                 logoUri = logoUri,
                 logoFailed = logoFailed,
@@ -153,7 +154,7 @@ fun DetailHeroHeader(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 DetailLogoOrTitle(
-                    name = item.name,
+                    name = fallbackTitle,
                     originalTitle = originalTitle,
                     logoUri = logoUri,
                     logoFailed = logoFailed,
