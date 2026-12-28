@@ -169,7 +169,8 @@ class ServerDatabaseMigrationTest {
                         MOVIE_KIND_COLUMN -
                         PENDING_SAVED_AT_COLUMN -
                         ORIGINAL_LANGUAGE_COLUMNS -
-                        ADDRESS_ORDER_COLUMNS,
+                        ADDRESS_ORDER_COLUMNS -
+                        ORIGINAL_FILENAME_COLUMN,
                     message = "the migration changed more than the servers table's new column",
                 )
                 assertTrue(SERVER_TYPE_COLUMN in after, message = "no type column: $after")
@@ -201,7 +202,8 @@ class ServerDatabaseMigrationTest {
                         MOVIE_KIND_COLUMN -
                         PENDING_SAVED_AT_COLUMN -
                         ORIGINAL_LANGUAGE_COLUMNS -
-                        ADDRESS_ORDER_COLUMNS,
+                        ADDRESS_ORDER_COLUMNS -
+                        ORIGINAL_FILENAME_COLUMN,
                     message = "the migration changed more than the movies table's new column",
                 )
                 assertTrue(MOVIE_KIND_COLUMN in after, message = "no kind column: $after")
@@ -923,5 +925,6 @@ class ServerDatabaseMigrationTest {
                 "serverAddresses column position INTEGER 1 0 0",
                 "servers column autoSwitchAddress INTEGER 1 1 0",
             )
+        const val ORIGINAL_FILENAME_COLUMN = "sources column originalFilename TEXT 0 NULL 0"
     }
 }
