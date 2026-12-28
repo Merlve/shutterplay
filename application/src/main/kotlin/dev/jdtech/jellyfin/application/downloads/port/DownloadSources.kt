@@ -58,4 +58,7 @@ interface DownloadSources {
      * Smart Downloads' to remove any more.
      */
     suspend fun clearSmartQueued(itemId: ItemId)
+
+    /** Persists [originalFilename] on an existing downloaded source row [id]. */
+    suspend fun setOriginalFilename(id: MediaSourceId, originalFilename: String)
 }

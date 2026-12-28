@@ -66,6 +66,7 @@ import dev.jdtech.jellyfin.film.presentation.episode.EpisodeAction
 import dev.jdtech.jellyfin.film.presentation.episode.EpisodeState
 import dev.jdtech.jellyfin.film.presentation.episode.EpisodeViewModel
 import dev.jdtech.jellyfin.presentation.cast.LocalCastPlayback
+import dev.jdtech.jellyfin.presentation.export.rememberDownloadExportController
 import dev.jdtech.jellyfin.presentation.film.components.ActorsRow
 import dev.jdtech.jellyfin.presentation.film.components.ArtworkColors
 import dev.jdtech.jellyfin.presentation.film.components.ArtworkPlacement
@@ -112,6 +113,7 @@ fun EpisodeScreen(
     val context = LocalContext.current
     val castPlayback = LocalCastPlayback.current
     val uriHandler = LocalUriHandler.current
+    val exportController = rememberDownloadExportController()
     // CE (#281): with the server away the page of a deleted download cannot load again either.
     val serverAway = LocalServerStatus.current.unreachable
 
@@ -210,6 +212,7 @@ fun EpisodeScreen(
             viewModel.onAction(action)
         },
         onDownloaderAction = { action -> downloaderViewModel.onAction(action) },
+        onExportClick = { episode -> exportController.export(episode) },
     )
 }
 
@@ -219,6 +222,7 @@ private fun EpisodeScreenLayout(
     downloaderState: () -> DownloaderState,
     onAction: (EpisodeAction) -> Unit,
     onDownloaderAction: (DownloaderAction) -> Unit,
+    onExportClick: (Episode) -> Unit = {},
 ) {
     // CE (#510): above the narrow/wide branch, so the sheet stays open, on the version picked,
     // when a rotation, a fold or a resized window changes the layout. Shown once there is
@@ -485,6 +489,7 @@ private fun EpisodeScreenLayout(
                                 },
                                 trailers = state.trailers,
                                 onTrailerClick = { uri -> onAction(EpisodeAction.PlayTrailer(uri)) },
+                                onExportClick = { onExportClick(episode) },
                                 modifier = Modifier.fillMaxWidth(),
                             )
                             Spacer(Modifier.height(MaterialTheme.spacings.small))

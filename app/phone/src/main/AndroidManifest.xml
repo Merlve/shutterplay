@@ -54,6 +54,11 @@
             android:foregroundServiceType="dataSync" />
 
         <service
+            android:name="dev.jdtech.jellyfin.presentation.export.ExportDownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <service
             android:name="dev.jdtech.jellyfin.player.local.PlaybackService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback">

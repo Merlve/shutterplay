@@ -34,6 +34,8 @@ data class ItemSourceEntity(
      * later. Rows from before the column existed default to false (user-owned).
      */
     @ColumnInfo(defaultValue = "0") val smartQueued: Boolean = false,
+    /** Original filename (with extension) from Jellyfin's media source path, for export. */
+    val originalFilename: String? = null,
 )
 
 fun ItemSource.toItemSourceEntity(itemId: ItemId, path: String): ItemSourceEntity {
@@ -43,6 +45,7 @@ fun ItemSource.toItemSourceEntity(itemId: ItemId, path: String): ItemSourceEntit
         name = name,
         type = ItemSourceType.LOCAL,
         path = path,
+        originalFilename = originalFilename,
     )
 }
 
@@ -59,6 +62,7 @@ fun ItemSourceEntity.toItemSource(streams: List<MediaStreamEntity>): ItemSource 
         size = File(path).length(),
         mediaStreams = streams.map { it.toMediaStream() },
         downloadId = downloadId,
+        originalFilename = originalFilename,
     )
 }
 

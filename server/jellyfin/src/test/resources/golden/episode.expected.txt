@@ -75,6 +75,7 @@ Episode(
         playSessionId = null
         defaultSubtitleStreamIndex = null
         transcodeBitrate = null
+        originalFilename = "Breaking Bad (2008) - S01E1.mkv"
       )
   ]
   played = true

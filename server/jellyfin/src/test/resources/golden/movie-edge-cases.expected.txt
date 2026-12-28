@@ -124,6 +124,7 @@ Movie(
         playSessionId = null
         defaultSubtitleStreamIndex = null
         transcodeBitrate = null
+        originalFilename = "The Test Movie.mkv"
       )
     - ItemSource(
         id = "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a2"
@@ -140,6 +141,7 @@ Movie(
         playSessionId = null
         defaultSubtitleStreamIndex = null
         transcodeBitrate = null
+        originalFilename = "The Test Movie - 4K.mkv"
       )
   ]
   played = false

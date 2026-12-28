@@ -378,6 +378,7 @@ fun DetailActionButtons(
     onShuffleClick: (() -> Unit)? = null,
     trailers: List<Trailer> = emptyList(),
     onTrailerClick: ((uri: String) -> Unit)? = null,
+    onExportClick: (() -> Unit)? = null,
 ) {
     val currentDownloaderState = downloaderStateProvider?.invoke() ?: downloaderState
     val context = LocalContext.current
@@ -525,6 +526,15 @@ fun DetailActionButtons(
                 indeterminate = isDownloadQueued,
                 onClick = downloadAction,
             )
+
+            if (isDownloaded && !isDownloading && onExportClick != null) {
+                DetailCircleActionButton(
+                    painter = painterResource(CoreR.drawable.ic_save),
+                    contentDescription = "Export",
+                    selected = false,
+                    onClick = onExportClick,
+                )
+            }
 
             if (resolvedTrailers.isNotEmpty() && onTrailerClick != null && !serverAway) {
                 Box {

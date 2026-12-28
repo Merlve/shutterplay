@@ -49,9 +49,11 @@ import dev.jdtech.jellyfin.core.presentation.spoiler.LocalSpoilers
 import dev.jdtech.jellyfin.core.presentation.spoiler.spoilerFreeName
 import dev.jdtech.jellyfin.domain.catalog.model.Episode
 import dev.jdtech.jellyfin.domain.catalog.model.Item
+import dev.jdtech.jellyfin.domain.catalog.model.isDownloaded
 import dev.jdtech.jellyfin.domain.common.model.ItemId
 import dev.jdtech.jellyfin.domain.common.rule.Ticks
 import dev.jdtech.jellyfin.film.presentation.downloads.DownloadedShowViewModel
+import dev.jdtech.jellyfin.presentation.export.rememberDownloadExportController
 import dev.jdtech.jellyfin.presentation.film.components.DownloadRow
 import dev.jdtech.jellyfin.presentation.film.components.SwipeActionBackground
 import dev.jdtech.jellyfin.presentation.film.components.downloadRowSize
@@ -73,6 +75,7 @@ fun DownloadedShowScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val exportController = rememberDownloadExportController()
 
     // Reload on resume so deletes made on the episode screen show up here.
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -185,6 +188,10 @@ fun DownloadedShowScreen(
                         shape = groupedItemShape(index, season.episodes.size),
                         onClick = { onEpisodeClick(episode) },
                         onPlayClick = { context.playDownloadedItem(episode) },
+                        onExportClick =
+                            if (episode.isDownloaded()) {
+                                { exportController.export(episode) }
+                            } else null,
                         onRemove = { removeEpisodes(listOf(episode)) },
                         modifier = rowWidth.animateItem(),
                     )
@@ -215,6 +222,7 @@ private fun EpisodeRow(
     shape: Shape,
     onClick: () -> Unit,
     onPlayClick: () -> Unit,
+    onExportClick: (() -> Unit)?,
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -257,6 +265,17 @@ private fun EpisodeRow(
             onClick = onClick,
             onLongClick = if (hidden) ({ spoilers.reveal(episode) }) else null,
             onLongClickLabel = if (hidden) stringResource(CoreR.string.ce_spoiler_reveal) else null,
+            trailing =
+                onExportClick?.let { onExport ->
+                    {
+                        IconButton(onClick = onExport) {
+                            Icon(
+                                painter = painterResource(CoreR.drawable.ic_save),
+                                contentDescription = "Export",
+                            )
+                        }
+                    }
+                },
         )
     }
 }
