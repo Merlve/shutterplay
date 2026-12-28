@@ -1,7 +1,17 @@
 package dev.jdtech.jellyfin
 
+import android.os.Build
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
@@ -20,10 +30,19 @@ import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
@@ -55,6 +74,10 @@ import dev.jdtech.jellyfin.domain.common.model.ServerId
 import dev.jdtech.jellyfin.navigation.navigateOrReuse
 import dev.jdtech.jellyfin.navigation.resumedAction
 import dev.jdtech.jellyfin.presentation.cast.CastHost
+import dev.jdtech.jellyfin.presentation.components.FloatingNavBarBottomMargin
+import dev.jdtech.jellyfin.presentation.components.FloatingNavBarHeight
+import dev.jdtech.jellyfin.presentation.components.FloatingNavigationBar
+import dev.jdtech.jellyfin.presentation.components.LocalFloatingNavBarBottomPadding
 import dev.jdtech.jellyfin.presentation.film.CollectionScreen
 import dev.jdtech.jellyfin.presentation.film.DownloadedShowScreen
 import dev.jdtech.jellyfin.presentation.film.DownloadsScreen
@@ -479,40 +502,19 @@ private fun MainNavigation(
         )
     }
 
-    NavigationSuiteScaffold(
-        navigationSuiteItems = {
-            navigationItems.forEach { item ->
-                item(
-                    selected = topLevelRoute == item.route,
-                    onClick = {
-                        mediaSearch.onTabClick(item.route, topLevelRoute)
-                        navigator.navigate(item.route)
-                    },
-                    icon = {
-                        Icon(
-                            painter = painterResource(item.icon),
-                            contentDescription = stringResource(item.title),
-                        )
-                    },
-                    enabled = item.enabled,
-                    label = { Text(text = stringResource(item.title)) },
-                    // #442: the hidden bar stays composed; Tab must not stop on it.
-                    modifier = Modifier.focusProperties { canFocus = showBottomBar },
-                )
-            }
-        },
-        layoutType = customNavSuiteType,
-        state = navigationSuiteScaffoldState,
-    ) {
-        // CE (#281): the unreachable banner and the error pages lead to the Downloads tab, except
-        // on that tab itself.
-        val serverStatus = LocalServerStatus.current
-        val openDownloads: (() -> Unit)? =
-            if (topLevelRoute == DownloadsRoute || DownloadsRoute !in tabRoutes) {
-                null
-            } else {
-                { navigator.navigate(DownloadsRoute) }
-            }
+    val useFloatingBottomBar = customNavSuiteType == NavigationSuiteType.NavigationBar
+
+    // CE (#281): the unreachable banner and the error pages lead to the Downloads tab, except
+    // on that tab itself.
+    val serverStatus = LocalServerStatus.current
+    val openDownloads: (() -> Unit)? =
+        if (topLevelRoute == DownloadsRoute || DownloadsRoute !in tabRoutes) {
+            null
+        } else {
+            { navigator.navigate(DownloadsRoute) }
+        }
+
+    val navContent: @Composable () -> Unit = {
         CompositionLocalProvider(
             LocalServerStatus provides serverStatus.copy(openDownloads = openDownloads),
         ) {
@@ -531,6 +533,97 @@ private fun MainNavigation(
                     predictivePopTransitionSpec = { _ -> GLOBAL_TRANSITION_SPEC },
                 )
             }
+        }
+    }
+
+    if (useFloatingBottomBar) {
+        val density = LocalDensity.current
+        val navBarBottom = with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
+        val floatingBottomPadding =
+            if (showBottomBar) {
+                FloatingNavBarHeight + FloatingNavBarBottomMargin + navBarBottom
+            } else {
+                0.dp
+            }
+        val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+        val contentLayer = if (canBlur) rememberGraphicsLayer() else null
+        var rootOffset by remember { mutableStateOf(Offset.Zero) }
+        val selectedIndex = navigationItems.indexOfFirst { it.route == topLevelRoute }.coerceAtLeast(0)
+
+        CompositionLocalProvider(LocalFloatingNavBarBottomPadding provides floatingBottomPadding) {
+            Box(
+                modifier =
+                    Modifier.fillMaxSize().onGloballyPositioned { coords ->
+                        rootOffset = coords.positionInRoot()
+                    },
+            ) {
+                Box(
+                    modifier =
+                        Modifier.fillMaxSize().then(
+                            if (contentLayer != null && showBottomBar) {
+                                Modifier.drawWithContent {
+                                    if (size.width > 0f && size.height > 0f) {
+                                        contentLayer.record { this@drawWithContent.drawContent() }
+                                        drawLayer(contentLayer)
+                                    } else {
+                                        drawContent()
+                                    }
+                                }
+                            } else {
+                                Modifier
+                            },
+                        ),
+                ) {
+                    navContent()
+                }
+
+                AnimatedVisibility(
+                    visible = showBottomBar,
+                    enter = fadeIn() + slideInVertically { it },
+                    exit = fadeOut() + slideOutVertically { it },
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                ) {
+                    FloatingNavigationBar(
+                        items = navigationItems,
+                        selectedIndex = selectedIndex,
+                        onItemClick = { item ->
+                            mediaSearch.onTabClick(item.route, topLevelRoute)
+                            navigator.navigate(item.route)
+                        },
+                        canFocus = showBottomBar,
+                        backdropLayer = contentLayer,
+                        rootOffset = rootOffset,
+                    )
+                }
+            }
+        }
+    } else {
+        NavigationSuiteScaffold(
+            navigationSuiteItems = {
+                navigationItems.forEach { item ->
+                    item(
+                        selected = topLevelRoute == item.route,
+                        onClick = {
+                            mediaSearch.onTabClick(item.route, topLevelRoute)
+                            navigator.navigate(item.route)
+                        },
+                        icon = {
+                            Icon(
+                                painter = painterResource(item.icon),
+                                contentDescription = stringResource(item.title),
+                            )
+                        },
+                        enabled = item.enabled,
+                        label = { Text(text = stringResource(item.title)) },
+                        // #442: the hidden bar stays composed; Tab must not stop on it.
+                        modifier = Modifier.focusProperties { canFocus = showBottomBar },
+                    )
+                }
+            },
+            layoutType = customNavSuiteType,
+            state = navigationSuiteScaffoldState,
+        ) {
+            navContent()
         }
     }
 }

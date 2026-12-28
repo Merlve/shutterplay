@@ -77,6 +77,7 @@ import dev.jdtech.jellyfin.presentation.theme.FindroidTheme
 import dev.jdtech.jellyfin.presentation.theme.spacings
 import dev.jdtech.jellyfin.presentation.utils.LocalServerStatus
 import dev.jdtech.jellyfin.presentation.utils.ReloadWhenServerAwayChanges
+import dev.jdtech.jellyfin.presentation.components.LocalFloatingNavBarBottomPadding
 import dev.jdtech.jellyfin.presentation.utils.rememberSafePadding
 import dev.jdtech.jellyfin.presentation.utils.showsServerIndicator
 import dev.jdtech.jellyfin.utils.ReloadOnResume
@@ -180,7 +181,9 @@ internal fun HomeScreenLayout(
     val paddingStart = safePadding.start + MaterialTheme.spacings.default
     val paddingTop = safePadding.top + MaterialTheme.spacings.small
     val paddingEnd = safePadding.end + MaterialTheme.spacings.default
-    val paddingBottom = safePadding.bottom + MaterialTheme.spacings.default
+    val paddingBottom =
+        maxOf(safePadding.bottom, LocalFloatingNavBarBottomPadding.current) +
+            MaterialTheme.spacings.default
 
     val itemsPadding = PaddingValues(start = paddingStart, end = paddingEnd)
 

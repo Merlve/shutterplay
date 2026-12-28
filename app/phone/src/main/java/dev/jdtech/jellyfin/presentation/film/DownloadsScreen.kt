@@ -86,6 +86,7 @@ import dev.jdtech.jellyfin.film.presentation.downloads.DownloadsViewModel
 import dev.jdtech.jellyfin.film.presentation.downloads.queueCounts
 import dev.jdtech.jellyfin.models.CollectionSection
 import dev.jdtech.jellyfin.models.UiText
+import dev.jdtech.jellyfin.presentation.components.LocalFloatingNavBarBottomPadding
 import dev.jdtech.jellyfin.presentation.film.components.ActiveDownloadRow
 import dev.jdtech.jellyfin.presentation.film.components.DownloadRow
 import dev.jdtech.jellyfin.presentation.film.components.EmptyState
@@ -297,9 +298,15 @@ internal fun DownloadsScreenLayout(
                 )
             }
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = {
+            SnackbarHost(
+                snackbarHostState,
+                modifier = Modifier.padding(bottom = LocalFloatingNavBarBottomPadding.current),
+            )
+        },
         contentWindowInsets = topAndSideInsets,
     ) { innerPadding ->
+        val floatingBottomPadding = LocalFloatingNavBarBottomPadding.current
         if (queueItems.isEmpty() && sections.isEmpty()) {
             val contentModifier = Modifier.padding(innerPadding).fillMaxSize()
             val error = state.error
@@ -320,7 +327,13 @@ internal fun DownloadsScreenLayout(
             columns =
                 if (expandedWidth) GridCells.Adaptive(minSize = 480.dp) else GridCells.Fixed(1),
             modifier = Modifier.padding(innerPadding).fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+            contentPadding =
+                PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 8.dp,
+                    bottom = 24.dp + floatingBottomPadding,
+                ),
             horizontalArrangement = Arrangement.spacedBy(spacing),
             verticalArrangement = Arrangement.spacedBy(spacing),
         ) {

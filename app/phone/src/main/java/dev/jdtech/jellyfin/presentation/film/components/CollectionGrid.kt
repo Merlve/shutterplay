@@ -15,6 +15,7 @@ import dev.jdtech.jellyfin.core.presentation.posters.LocalPosterSize
 import dev.jdtech.jellyfin.domain.catalog.model.Episode
 import dev.jdtech.jellyfin.film.presentation.collection.CollectionAction
 import dev.jdtech.jellyfin.models.CollectionSection
+import dev.jdtech.jellyfin.presentation.components.LocalFloatingNavBarBottomPadding
 import dev.jdtech.jellyfin.presentation.theme.spacings
 import dev.jdtech.jellyfin.presentation.utils.GridCellsAdaptiveWithMinColumns
 import dev.jdtech.jellyfin.presentation.utils.Layout
@@ -28,6 +29,7 @@ fun CollectionGrid(
 ) {
     // CE (#1240)
     val posterSize = LocalPosterSize.current
+    val floatingBottomPadding = LocalFloatingNavBarBottomPadding.current
     LazyVerticalGrid(
         columns =
             GridCellsAdaptiveWithMinColumns(
@@ -35,7 +37,13 @@ fun CollectionGrid(
                 minColumns = 2,
             ),
         modifier = Modifier.padding(innerPadding).fillMaxSize(),
-        contentPadding = PaddingValues(all = MaterialTheme.spacings.default),
+        contentPadding =
+            PaddingValues(
+                start = MaterialTheme.spacings.default,
+                top = MaterialTheme.spacings.default,
+                end = MaterialTheme.spacings.default,
+                bottom = MaterialTheme.spacings.default + floatingBottomPadding,
+            ),
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.default),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.default),
     ) {

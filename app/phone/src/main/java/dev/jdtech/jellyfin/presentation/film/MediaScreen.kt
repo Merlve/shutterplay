@@ -55,6 +55,7 @@ import dev.jdtech.jellyfin.presentation.utils.KeyboardShortcuts
 import dev.jdtech.jellyfin.presentation.utils.Layout
 import dev.jdtech.jellyfin.presentation.utils.LocalServerStatus
 import dev.jdtech.jellyfin.presentation.utils.ReloadWhenServerAwayChanges
+import dev.jdtech.jellyfin.presentation.components.LocalFloatingNavBarBottomPadding
 import dev.jdtech.jellyfin.presentation.utils.rememberSafePadding
 import dev.jdtech.jellyfin.presentation.utils.showsServerIndicator
 import dev.jdtech.jellyfin.presentation.utils.useDockedSearch
@@ -133,7 +134,9 @@ internal fun MediaScreenLayout(
 
     val paddingStart = safePadding.start + MaterialTheme.spacings.default
     val paddingEnd = safePadding.end + MaterialTheme.spacings.default
-    val paddingBottom = safePadding.bottom + MaterialTheme.spacings.default
+    val paddingBottom =
+        maxOf(safePadding.bottom, LocalFloatingNavBarBottomPadding.current) +
+            MaterialTheme.spacings.default
 
     // CE (#571): the grid starts under the error card at its real height, as on Home.
     val density = LocalDensity.current
