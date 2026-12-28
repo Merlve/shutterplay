@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -275,10 +276,16 @@ private fun ShowScreenLayout(
                         )
                 Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
                     Spacer(Modifier.height(MaterialTheme.spacings.small))
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
-                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement =
+                            Arrangement.spacedBy(
+                                MaterialTheme.spacings.small,
+                                Alignment.CenterHorizontally,
+                            ),
+                        verticalArrangement =
+                            Arrangement.spacedBy(MaterialTheme.spacings.extraSmall),
+                        itemVerticalAlignment = Alignment.CenterVertically,
                     ) {
                         val dateText = getShowDateString(show)
                         Text(
@@ -307,7 +314,7 @@ private fun ShowScreenLayout(
                             val ratingText = "%.1f".format(communityRating)
                             Row(
                                 modifier = Modifier.copyOnLongClick(ratingText),
-                                verticalAlignment = Alignment.Bottom,
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(
                                     painter = painterResource(CoreR.drawable.ic_star),
@@ -323,12 +330,18 @@ private fun ShowScreenLayout(
                         }
                         CriticRating(show.criticRating)
                     }
-                    AirScheduleText(show)
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        AirScheduleText(show)
+                    }
                     Spacer(Modifier.height(MaterialTheme.spacings.small))
                     // CE (#331)
                     ExternalRatingsRow(
                         state.externalRatings,
-                        Modifier.padding(bottom = MaterialTheme.spacings.small),
+                        Modifier.align(Alignment.CenterHorizontally)
+                            .padding(bottom = MaterialTheme.spacings.small),
                     )
                     DetailActionButtons(
                         item = show,

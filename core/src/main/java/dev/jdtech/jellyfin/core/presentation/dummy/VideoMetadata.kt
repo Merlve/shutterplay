@@ -20,6 +20,7 @@ val dummyVideoMetadata =
         audioChannels = listOf(AudioChannel.CH_5_1),
         audioCodecs = listOf(AudioCodec.OPUS),
         isAtmos = listOf(false),
+        resolutionLabels = listOf("1080p"),
     )
 
 /** CE: a 4K remux with every badge: Dolby Vision over HDR10+, TrueHD Atmos 7.1. */
@@ -36,4 +37,5 @@ val dummyVideoMetadataRich =
         audioCodecs = listOf(AudioCodec.TRUEHD),
         isAtmos = listOf(true),
         spatialAudio = listOf(SpatialAudio.ATMOS),
+        resolutionLabels = listOf("4K"),
     )

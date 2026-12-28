@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -272,10 +273,16 @@ private fun MovieScreenLayout(
                         )
                 Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
                     Spacer(Modifier.height(MaterialTheme.spacings.small))
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
-                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement =
+                            Arrangement.spacedBy(
+                                MaterialTheme.spacings.small,
+                                Alignment.CenterHorizontally,
+                            ),
+                        verticalArrangement =
+                            Arrangement.spacedBy(MaterialTheme.spacings.extraSmall),
+                        itemVerticalAlignment = Alignment.CenterVertically,
                     ) {
                         movie.premiereDate?.let { premiereDate ->
                             val premiereDateText = premiereDate.year.toString()
@@ -306,7 +313,7 @@ private fun MovieScreenLayout(
                             val ratingText = "%.1f".format(communityRating)
                             Row(
                                 modifier = Modifier.copyOnLongClick(ratingText),
-                                verticalAlignment = Alignment.Bottom,
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(
                                     painter = painterResource(CoreR.drawable.ic_star),
@@ -326,13 +333,15 @@ private fun MovieScreenLayout(
                     // CE (#331)
                     ExternalRatingsRow(
                         state.externalRatings,
-                        Modifier.padding(bottom = MaterialTheme.spacings.small),
+                        Modifier.align(Alignment.CenterHorizontally)
+                            .padding(bottom = MaterialTheme.spacings.small),
                     )
                     state.videoMetadata?.let { videoMetadata ->
                         VideoMetadataBar(
                             videoMetadata,
                             is3D = movie.is3D,
                             onInfoClick = onMediaInfoClick,
+                            centered = true,
                         )
                         Spacer(Modifier.height(MaterialTheme.spacings.small))
                     }

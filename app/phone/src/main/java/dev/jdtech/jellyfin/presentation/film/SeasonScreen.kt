@@ -305,6 +305,9 @@ private fun SeasonScreenLayout(
                                 pageColor = artworkColorScheme.background,
                                 logoUri = season.images.showLogo,
                                 fallbackTitle = season.seriesName.ifBlank { season.name },
+                                onLogoClick = {
+                                    onAction(SeasonAction.NavigateToSeries(season.seriesId))
+                                },
                                 onBitmapLoaded = { bitmap ->
                                     coroutineScope.launch {
                                         extractedColors =

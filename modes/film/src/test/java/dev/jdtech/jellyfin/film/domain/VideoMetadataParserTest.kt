@@ -36,10 +36,15 @@ class VideoMetadataParserTest {
             videoDoViTitle = null,
         )
 
-    private fun video(range: VideoRangeType) =
+    private fun video(
+        range: VideoRangeType = VideoRangeType.SDR,
+        displayTitle: String? = "4K HEVC",
+        width: Int? = 3840,
+        height: Int? = 2160,
+    ) =
         MediaStream(
             title = "",
-            displayTitle = "4K HEVC",
+            displayTitle = displayTitle,
             language = "",
             type = MediaStreamType.VIDEO,
             codec = "hevc",
@@ -48,8 +53,8 @@ class VideoMetadataParserTest {
             path = null,
             channelLayout = null,
             videoRangeType = range,
-            height = 2160,
-            width = 3840,
+            height = height,
+            width = width,
             videoDoViTitle = null,
         )
 
@@ -155,5 +160,75 @@ class VideoMetadataParserTest {
         val metadata = VideoMetadataParser.parse(source(video(VideoRangeType.DOVI_WITH_HDR10)))
 
         assertEquals(listOf(DisplayProfile.DOLBY_VISION), metadata.displayProfiles)
+    }
+
+    @Test
+    fun `resolution label is read from video displayTitle`() = runTest {
+        val uhd =
+            VideoMetadataParser.parse(
+                source(video(displayTitle = "4K HEVC HDR10", width = 1920, height = 800)),
+            )
+        val fullHd =
+            VideoMetadataParser.parse(
+                source(video(displayTitle = "1080p H264 SDR", width = null, height = null)),
+            )
+        val hd =
+            VideoMetadataParser.parse(
+                source(video(displayTitle = "720p HEVC", width = 1280, height = 534)),
+            )
+        val interlaced =
+            VideoMetadataParser.parse(
+                source(video(displayTitle = "1080i MPEG2VIDEO", width = 1920, height = 1080)),
+            )
+
+        assertEquals(listOf("4K"), uhd.resolutionLabels)
+        assertEquals(listOf("1080p"), fullHd.resolutionLabels)
+        assertEquals(listOf("720p"), hd.resolutionLabels)
+        assertEquals(listOf("1080i"), interlaced.resolutionLabels)
+    }
+
+    @Test
+    fun `resolution falls back to width and height when displayTitle has no label`() = runTest {
+        val cropped4k =
+            VideoMetadataParser.parse(
+                source(video(displayTitle = "HEVC HDR10", width = 3840, height = 1600)),
+            )
+        val cropped1080p =
+            VideoMetadataParser.parse(
+                source(video(displayTitle = "H264 SDR", width = 1920, height = 800)),
+            )
+        val pillarboxed1080p =
+            VideoMetadataParser.parse(
+                source(video(displayTitle = null, width = 1440, height = 1080)),
+            )
+        val cropped720p =
+            VideoMetadataParser.parse(
+                source(video(displayTitle = "", width = 1280, height = 534)),
+            )
+        val standard360p =
+            VideoMetadataParser.parse(
+                source(video(displayTitle = "H264", width = 640, height = 360)),
+            )
+
+        assertEquals(listOf("4K"), cropped4k.resolutionLabels)
+        assertEquals(listOf("1080p"), cropped1080p.resolutionLabels)
+        assertEquals(listOf("1080p"), pillarboxed1080p.resolutionLabels)
+        assertEquals(listOf("720p"), cropped720p.resolutionLabels)
+        assertEquals(listOf("360p"), standard360p.resolutionLabels)
+    }
+
+    @Test
+    fun `resolution badge is omitted when displayTitle and dimensions are missing`() = runTest {
+        val missing =
+            VideoMetadataParser.parse(
+                source(video(displayTitle = "H264 SDR", width = null, height = null)),
+            )
+        val zeroed =
+            VideoMetadataParser.parse(
+                source(video(displayTitle = null, width = 0, height = 0)),
+            )
+
+        assertTrue(missing.resolutionLabels.isEmpty())
+        assertTrue(zeroed.resolutionLabels.isEmpty())
     }
 }

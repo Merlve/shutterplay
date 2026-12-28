@@ -13,6 +13,8 @@ data class VideoMetadata(
     val isAtmos: List<Boolean>,
     /** CE: spatial audio formats, one entry per audio stream that carries one. */
     val spatialAudio: List<SpatialAudio> = emptyList(),
+    /** Resolution badges for video streams, from Jellyfin's DisplayTitle or stream dimensions. */
+    val resolutionLabels: List<String> = emptyList(),
 )
 
 enum class Resolution(val raw: String) {

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -52,27 +53,34 @@ fun VideoMetadataBar(
     videoMetadata: VideoMetadata,
     is3D: Boolean = false,
     onInfoClick: (() -> Unit)? = null,
+    centered: Boolean = false,
 ) {
     val mediaInfoLabel = stringResource(CoreR.string.ce_media_info)
     val interactionSource = remember { MutableInteractionSource() }
     // CE: wraps instead of overflowing, now that HDR10+ and spatial audio add badges.
     FlowRow(
         modifier =
-            if (onInfoClick != null) {
-                Modifier.clickable(
-                        interactionSource = interactionSource,
-                        indication = null,
-                        role = Role.Button,
-                        onClick = onInfoClick,
-                    )
-                    .testTag(MEDIA_INFO_CHIP_TAG)
-            } else {
-                Modifier
-            },
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
+            (if (centered) Modifier.fillMaxWidth() else Modifier).then(
+                if (onInfoClick != null) {
+                    Modifier.clickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                            role = Role.Button,
+                            onClick = onInfoClick,
+                        )
+                        .testTag(MEDIA_INFO_CHIP_TAG)
+                } else {
+                    Modifier
+                },
+            ),
+        horizontalArrangement =
+            Arrangement.spacedBy(
+                MaterialTheme.spacings.small,
+                if (centered) Alignment.CenterHorizontally else Alignment.Start,
+            ),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
     ) {
-        videoMetadata.resolution.firstOrNull()?.apply { VideoMetadataBarItem(text = this.raw) }
+        videoMetadata.resolutionLabels.firstOrNull()?.let { VideoMetadataBarItem(text = it) }
         videoMetadata.videoCodecs.firstOrNull()?.apply { VideoMetadataBarItem(text = this.raw) }
         // CE: every display profile, so Dolby Vision with an HDR10+ fallback shows both.
         videoMetadata.displayProfiles.forEach { profile ->

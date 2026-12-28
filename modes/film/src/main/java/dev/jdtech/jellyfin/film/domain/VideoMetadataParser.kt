@@ -19,6 +19,7 @@ object VideoMetadataParser {
         val audioTracks = mutableListOf<String>()
         val subtitleTracks = mutableListOf<String>()
         val resolution = mutableListOf<Resolution>()
+        val resolutionLabels = mutableListOf<String>()
         val videoCodecs = mutableListOf<VideoCodec?>()
         val audioChannels = mutableListOf<AudioChannel>()
         val displayProfiles = mutableListOf<DisplayProfile>()
@@ -113,29 +114,29 @@ object VideoMetadataParser {
                                 else -> emptyList()
                             }.let { displayProfiles.addAll(it) }
 
-                            /**
-                             * Force stream
-                             * [dev.jdtech.jellyfin.domain.catalog.model.MediaStream.height] and
-                             * [dev.jdtech.jellyfin.domain.catalog.model.MediaStream.width] as not
-                             * null since we are inside [MediaStreamType.VIDEO] block
-                             */
-                            resolution.add(
-                                when {
-                                    height!! <= 576 && width!! <= 1024 -> {
-                                        Resolution.SD
-                                    }
+                            resolveResolutionLabel(displayTitle, width, height)?.let {
+                                resolutionLabels.add(it)
+                            }
 
-                                    height!! <= 1080 && width!! <= 1920 -> {
-                                        Resolution.HD
-                                    }
+                            if (height != null && width != null) {
+                                resolution.add(
+                                    when {
+                                        height <= 576 && width <= 1024 -> {
+                                            Resolution.SD
+                                        }
 
-                                    height!! <= 2160 && width!! <= 3840 -> {
-                                        Resolution.UHD
-                                    }
+                                        height <= 1080 && width <= 1920 -> {
+                                            Resolution.HD
+                                        }
 
-                                    else -> Resolution.UHD
-                                },
-                            )
+                                        height <= 2160 && width <= 3840 -> {
+                                            Resolution.UHD
+                                        }
+
+                                        else -> Resolution.UHD
+                                    },
+                                )
+                            }
 
                             videoCodecs.add(
                                 when (stream.codec.lowercase()) {
@@ -170,6 +171,51 @@ object VideoMetadataParser {
             audioCodecs = audioCodecs.toSet().toList(),
             isAtmos = isAtmosAudio,
             spatialAudio = spatialAudio.toSet().toList(),
+            resolutionLabels = resolutionLabels,
         )
+    }
+
+    private val displayTitleResolutionRegex =
+        Regex(
+            """(?<![A-Za-z0-9])((?:[248]K)|(?:\d{3,4}[pi]))(?![A-Za-z0-9])""",
+            RegexOption.IGNORE_CASE,
+        )
+
+    /**
+     * Resolves a resolution badge label from Jellyfin's video stream [displayTitle] first, falling
+     * back to [width] and [height] (allowing for cropped video) only when [displayTitle] carries no
+     * resolution label. Returns null when neither provides a resolution.
+     */
+    internal fun resolveResolutionLabel(
+        displayTitle: String?,
+        width: Int?,
+        height: Int?,
+    ): String? = resolutionFromDisplayTitle(displayTitle) ?: resolutionFromDimensions(width, height)
+
+    internal fun resolutionFromDisplayTitle(displayTitle: String?): String? {
+        if (displayTitle.isNullOrBlank()) return null
+        val match = displayTitleResolutionRegex.find(displayTitle)?.groupValues?.get(1) ?: return null
+        return if (match.endsWith("k", ignoreCase = true)) {
+            match.uppercase()
+        } else {
+            match.lowercase()
+        }
+    }
+
+    internal fun resolutionFromDimensions(width: Int?, height: Int?): String? {
+        val w = width?.takeIf { it > 0 } ?: 0
+        val h = height?.takeIf { it > 0 } ?: 0
+        if (w == 0 && h == 0) return null
+        return when {
+            w >= 7000 || h >= 4000 -> "8K"
+            w >= 3200 || h >= 2000 -> "4K"
+            w >= 2400 || h >= 1350 -> "1440p"
+            w >= 1800 || h >= 1000 -> "1080p"
+            w >= 1200 || h >= 680 -> "720p"
+            w >= 960 || h >= 540 -> "576p"
+            w >= 700 || h >= 440 -> "480p"
+            h > 0 -> "${h}p"
+            else -> null
+        }
     }
 }

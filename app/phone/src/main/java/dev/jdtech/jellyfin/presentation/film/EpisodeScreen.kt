@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -271,6 +272,9 @@ private fun EpisodeScreenLayout(
                             pageColor = artworkColorScheme.background,
                             logoUri = episode.images.showLogo,
                             fallbackTitle = episode.seriesName.ifBlank { episode.name },
+                            onLogoClick = {
+                                onAction(EpisodeAction.NavigateToSeries(episode.seriesId))
+                            },
                             onBitmapLoaded = { bitmap ->
                                 coroutineScope.launch {
                                     extractedColors =
@@ -296,8 +300,12 @@ private fun EpisodeScreenLayout(
                                     episode.indexNumber,
                                 )
                             FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement =
-                                    Arrangement.spacedBy(MaterialTheme.spacings.extraSmall),
+                                    Arrangement.spacedBy(
+                                        MaterialTheme.spacings.extraSmall,
+                                        Alignment.CenterHorizontally,
+                                    ),
                                 verticalArrangement =
                                     Arrangement.spacedBy(MaterialTheme.spacings.extraSmall),
                             ) {
@@ -358,26 +366,33 @@ private fun EpisodeScreenLayout(
                             if (LocalSpoilers.current.hides(episode)) {
                                 Text(
                                     text = stringResource(CoreR.string.ce_spoiler_title_hidden),
-                                    modifier = Modifier.revealOnLongClick(episode),
+                                    modifier = Modifier.fillMaxWidth().revealOnLongClick(episode),
                                     overflow = TextOverflow.Ellipsis,
                                     maxLines = 3,
+                                    textAlign = TextAlign.Center,
                                     style = MaterialTheme.typography.headlineSmall,
                                 )
                             } else {
                                 Text(
                                     text = episode.name,
-                                    modifier = Modifier.copyOnLongClick(episode.name),
+                                    modifier = Modifier.fillMaxWidth().copyOnLongClick(episode.name),
                                     overflow = TextOverflow.Ellipsis,
                                     maxLines = 3,
+                                    textAlign = TextAlign.Center,
                                     style = MaterialTheme.typography.headlineSmall,
                                 )
                             }
                             Spacer(Modifier.height(MaterialTheme.spacings.small))
-                            Row(
+                            FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement =
-                                    Arrangement.spacedBy(MaterialTheme.spacings.small),
-                                verticalAlignment = Alignment.Bottom,
+                                    Arrangement.spacedBy(
+                                        MaterialTheme.spacings.small,
+                                        Alignment.CenterHorizontally,
+                                    ),
+                                verticalArrangement =
+                                    Arrangement.spacedBy(MaterialTheme.spacings.extraSmall),
+                                itemVerticalAlignment = Alignment.CenterVertically,
                             ) {
                                 episode.premiereDate?.let { premiereDate ->
                                     val locale = LocalConfiguration.current.locales.get(0)
@@ -402,7 +417,7 @@ private fun EpisodeScreenLayout(
                                     val ratingText = "%.1f".format(communityRating)
                                     Row(
                                         modifier = Modifier.copyOnLongClick(ratingText),
-                                        verticalAlignment = Alignment.Bottom,
+                                        verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Icon(
                                             painter = painterResource(CoreR.drawable.ic_star),
@@ -419,7 +434,11 @@ private fun EpisodeScreenLayout(
                             }
                             Spacer(Modifier.height(MaterialTheme.spacings.small))
                             state.videoMetadata?.let { videoMetadata ->
-                                VideoMetadataBar(videoMetadata, onInfoClick = onMediaInfoClick)
+                                VideoMetadataBar(
+                                    videoMetadata,
+                                    onInfoClick = onMediaInfoClick,
+                                    centered = true,
+                                )
                                 Spacer(Modifier.height(MaterialTheme.spacings.small))
                             }
                             DetailActionButtons(

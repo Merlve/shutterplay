@@ -7,6 +7,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -39,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
@@ -95,6 +97,7 @@ fun DetailHeroHeader(
     originalTitle: String? = null,
     logoUri: String? = item.images.logo,
     fallbackTitle: String = item.name,
+    onLogoClick: (() -> Unit)? = null,
 ) {
     DetailHeroHeaderBase(
         item = item,
@@ -103,6 +106,7 @@ fun DetailHeroHeader(
         originalTitle = originalTitle,
         logoUri = logoUri,
         fallbackTitle = fallbackTitle,
+        onLogoClick = onLogoClick,
         backdropModifier = Modifier.fillMaxSize().parallaxLayoutModifier(scrollState = scrollState, rate = 2),
         onBitmapLoaded = onBitmapLoaded,
     )
@@ -118,6 +122,7 @@ fun DetailHeroHeader(
     originalTitle: String? = null,
     logoUri: String? = item.images.logo,
     fallbackTitle: String = item.name,
+    onLogoClick: (() -> Unit)? = null,
 ) {
     DetailHeroHeaderBase(
         item = item,
@@ -126,6 +131,7 @@ fun DetailHeroHeader(
         originalTitle = originalTitle,
         logoUri = logoUri,
         fallbackTitle = fallbackTitle,
+        onLogoClick = onLogoClick,
         backdropModifier =
             Modifier.fillMaxSize().parallaxLayoutModifier(lazyListState = lazyListState, rate = 2),
         onBitmapLoaded = onBitmapLoaded,
@@ -140,6 +146,7 @@ private fun DetailHeroHeaderBase(
     originalTitle: String?,
     logoUri: String?,
     fallbackTitle: String,
+    onLogoClick: (() -> Unit)?,
     backdropModifier: Modifier,
     onBitmapLoaded: (Bitmap) -> Unit,
 ) {
@@ -164,6 +171,7 @@ private fun DetailHeroHeaderBase(
                 logoUri = logoUri,
                 logoFailed = logoFailed,
                 onLogoError = { logoFailed = true },
+                onClick = onLogoClick,
             )
         }
         return
@@ -205,6 +213,7 @@ private fun DetailHeroHeaderBase(
                     logoUri = logoUri,
                     logoFailed = logoFailed,
                     onLogoError = { logoFailed = true },
+                    onClick = onLogoClick,
                 )
             }
         }
@@ -218,34 +227,57 @@ private fun DetailLogoOrTitle(
     logoUri: String?,
     logoFailed: Boolean,
     onLogoError: () -> Unit,
+    onClick: (() -> Unit)? = null,
 ) {
+    val clickModifier =
+        if (onClick != null) {
+            Modifier.clip(MaterialTheme.shapes.small)
+                .clickable(role = Role.Button, onClick = onClick)
+                .heightIn(min = 48.dp)
+                .padding(
+                    horizontal = MaterialTheme.spacings.small,
+                    vertical = MaterialTheme.spacings.extraSmall,
+                )
+        } else {
+            Modifier
+        }
+
     if (logoUri != null && !logoFailed) {
-        AsyncImage(
-            model = logoUri,
-            contentDescription = name,
-            onError = { onLogoError() },
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.fillMaxWidth(0.78f).heightIn(max = 96.dp),
-        )
-    } else {
-        Text(
-            text = name,
-            modifier = Modifier.copyOnLongClick(name),
-            overflow = TextOverflow.Ellipsis,
-            maxLines = 3,
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.headlineMedium,
-        )
-        if (!originalTitle.isNullOrBlank() && originalTitle != name) {
-            Text(
-                text = originalTitle,
-                modifier = Modifier.copyOnLongClick(originalTitle),
-                overflow = TextOverflow.Ellipsis,
-                maxLines = 1,
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Box(modifier = clickModifier, contentAlignment = Alignment.Center) {
+            AsyncImage(
+                model = logoUri,
+                contentDescription = name,
+                onError = { onLogoError() },
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxWidth(0.78f).heightIn(max = 96.dp),
             )
+        }
+    } else {
+        Column(
+            modifier = clickModifier,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                text = name,
+                modifier = if (onClick == null) Modifier.copyOnLongClick(name) else Modifier,
+                overflow = TextOverflow.Ellipsis,
+                maxLines = 3,
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.headlineMedium,
+            )
+            if (!originalTitle.isNullOrBlank() && originalTitle != name) {
+                Text(
+                    text = originalTitle,
+                    modifier =
+                        if (onClick == null) Modifier.copyOnLongClick(originalTitle) else Modifier,
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 1,
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
