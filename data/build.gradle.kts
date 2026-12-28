@@ -39,9 +39,9 @@ android {
 
 room3 { schemaDirectory("$projectDir/schemas") }
 
-// Ensure Room KSP writes any newly bumped schema JSON before test assets are packaged.
+// Ensure Room writes any newly bumped schema JSON before test assets are packaged.
 tasks.matching { it.name.contains("UnitTestAssets") }.configureEach {
-    dependsOn("kspDebugKotlin")
+    dependsOn("copyRoomSchemas")
 }
 
 // CE (#739): `-Dgolden.update=true` on the Gradle command line reaches the test JVM, so
