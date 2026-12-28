@@ -18,6 +18,7 @@ class ExportFilenameTest {
             language = language,
             type = MediaStreamType.SUBTITLE,
             codec = codec,
+            profile = null,
             isExternal = true,
             path = path,
             channelLayout = null,
