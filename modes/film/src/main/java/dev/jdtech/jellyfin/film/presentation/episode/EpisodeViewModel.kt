@@ -129,6 +129,16 @@ internal constructor(
                 val videoMetadata =
                     episode.sources.firstOrNull()?.let { videoMetadataParser.parse(it) }
                 val actors = if (displayCastAndCrew) getActors(episode) else emptyList()
+                val trailers =
+                    episode.trailers.ifEmpty {
+                        try {
+                            catalog.getShow(episode.seriesId).trailers
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Throwable) {
+                            emptyList()
+                        }
+                    }
                 _state.emit(
                     _state.value.copy(
                         // CE (#660): again, for the pushes that came during the work above.
@@ -139,6 +149,7 @@ internal constructor(
                         videoMetadata = videoMetadata,
                         actors = actors,
                         useEpisodeImages = useEpisodeImages,
+                        trailers = trailers,
                     ),
                 )
                 reloadPolicy.complete(token)

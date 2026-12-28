@@ -370,6 +370,7 @@ private fun ShowScreenLayout(
                         },
                         onDownloadCancelClick = {},
                         onDownloadDeleteClick = onDeleteShowDownloads,
+                        onTrailerClick = { uri -> onAction(ShowAction.PlayTrailer(uri)) },
                         modifier = Modifier.fillMaxWidth(),
                         canPlay = state.seasons.isNotEmpty(),
                         canDownload = state.canDownload,

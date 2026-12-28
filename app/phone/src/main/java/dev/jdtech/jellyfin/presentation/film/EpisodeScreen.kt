@@ -190,6 +190,13 @@ fun EpisodeScreen(
                         context.startActivity(intent)
                     }
                 }
+                is EpisodeAction.PlayTrailer -> {
+                    try {
+                        uriHandler.openUri(action.trailer)
+                    } catch (e: IllegalArgumentException) {
+                        Toast.makeText(context, e.localizedMessage, Toast.LENGTH_SHORT).show()
+                    }
+                }
                 is EpisodeAction.OpenExternalLink ->
                     openExternalLink(context, uriHandler, action.url)
                 is EpisodeAction.OnBackClick -> navigateBack()
@@ -476,6 +483,8 @@ private fun EpisodeScreenLayout(
                                 onDownloadDeleteClick = {
                                     onDownloaderAction(DownloaderAction.DeleteDownload(episode))
                                 },
+                                trailers = state.trailers,
+                                onTrailerClick = { uri -> onAction(EpisodeAction.PlayTrailer(uri)) },
                                 modifier = Modifier.fillMaxWidth(),
                             )
                             Spacer(Modifier.height(MaterialTheme.spacings.small))

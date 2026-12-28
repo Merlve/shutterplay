@@ -348,4 +348,10 @@ Episode(
   )
   chapters = []
   trickplayInfo = {}
+  trailers = [
+    - Trailer(
+        name = null
+        url = "https://www.youtube.com/watch?v=yAAphfWE3Vs"
+      )
+  ]
 )

@@ -32,4 +32,6 @@ sealed interface EpisodeAction {
 
     /** CE (#332): opens the episode on IMDb and the like. */
     data class OpenExternalLink(val url: String) : EpisodeAction
+
+    data class PlayTrailer(val trailer: String) : EpisodeAction
 }

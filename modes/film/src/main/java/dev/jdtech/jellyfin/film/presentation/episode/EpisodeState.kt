@@ -2,6 +2,7 @@ package dev.jdtech.jellyfin.film.presentation.episode
 
 import dev.jdtech.jellyfin.domain.catalog.model.Episode
 import dev.jdtech.jellyfin.domain.catalog.model.ItemPerson
+import dev.jdtech.jellyfin.domain.catalog.model.Trailer
 import dev.jdtech.jellyfin.domain.catalog.model.VideoMetadata
 
 data class EpisodeState(
@@ -19,4 +20,6 @@ data class EpisodeState(
      * image with it and the show's backdrop without, like the card that led here.
      */
     val useEpisodeImages: Boolean = false,
+    /** Remote trailers for the episode, falling back to its show's trailers. */
+    val trailers: List<Trailer> = emptyList(),
 )
