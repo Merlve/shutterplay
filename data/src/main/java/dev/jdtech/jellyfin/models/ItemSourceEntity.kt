@@ -35,7 +35,7 @@ data class ItemSourceEntity(
      */
     @ColumnInfo(defaultValue = "0") val smartQueued: Boolean = false,
     /** Original filename (with extension) from Jellyfin's media source path, for export. */
-    val originalFilename: String? = null,
+    @ColumnInfo(defaultValue = "NULL") val originalFilename: String? = null,
 )
 
 fun ItemSource.toItemSourceEntity(itemId: ItemId, path: String): ItemSourceEntity {
