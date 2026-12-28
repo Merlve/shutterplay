@@ -1,5 +1,6 @@
 package dev.jdtech.jellyfin.presentation.export
 
+import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -85,31 +86,68 @@ fun rememberDownloadExportController(
         Toast.makeText(context, "Exporting ${export.videoFilename}…", Toast.LENGTH_SHORT).show()
     }
 
+    fun resolveSavedExportTreeUri(): Uri? {
+        val raw = viewModel.defaultExportUri ?: return null
+        val uri = runCatching { Uri.parse(raw) }.getOrNull() ?: return null
+        val hasPermission =
+            context.contentResolver.persistedUriPermissions.any {
+                it.uri == uri && it.isReadPermission && it.isWritePermission
+            }
+        if (!hasPermission) {
+            viewModel.clearDefaultExportUri()
+            return null
+        }
+        return uri
+    }
+
+    suspend fun handleDestinationSelected(export: PreparedExport, treeUri: Uri) {
+        val existingNames =
+            withContext(Dispatchers.IO) {
+                ExportDownloadService.queryExistingChildDocuments(context, treeUri)
+            }
+        val targetNames = listOf(export.videoFilename) + export.subtitleFilenames
+        val conflicts = targetNames.filter { it.lowercase() in existingNames }
+        if (conflicts.isNotEmpty()) {
+            pendingOverwrite =
+                PendingOverwrite(
+                    export = export,
+                    treeUri = treeUri,
+                    conflictingNames = conflicts,
+                )
+        } else {
+            launchService(export, treeUri, overwrite = false)
+        }
+    }
+
     val folderPickerLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { treeUri ->
             val export = pendingPickerExport
             pendingPickerExport = null
             if (treeUri == null || export == null) return@rememberLauncherForActivityResult
 
-            scope.launch {
-                val existingNames =
-                    withContext(Dispatchers.IO) {
-                        ExportDownloadService.queryExistingChildDocuments(context, treeUri)
-                    }
-                val targetNames = listOf(export.videoFilename) + export.subtitleFilenames
-                val conflicts = targetNames.filter { it.lowercase() in existingNames }
-                if (conflicts.isNotEmpty()) {
-                    pendingOverwrite =
-                        PendingOverwrite(
-                            export = export,
-                            treeUri = treeUri,
-                            conflictingNames = conflicts,
-                        )
-                } else {
-                    launchService(export, treeUri, overwrite = false)
+            if (viewModel.defaultExportUri.isNullOrBlank()) {
+                runCatching {
+                    context.contentResolver.takePersistableUriPermission(
+                        treeUri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                            Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                    )
                 }
+                viewModel.setDefaultExportUri(treeUri.toString())
             }
+
+            scope.launch { handleDestinationSelected(export, treeUri) }
         }
+
+    suspend fun startWithDestination(export: PreparedExport) {
+        val savedTreeUri = resolveSavedExportTreeUri()
+        if (savedTreeUri != null) {
+            handleDestinationSelected(export, savedTreeUri)
+        } else {
+            pendingPickerExport = export
+            folderPickerLauncher.launch(null)
+        }
+    }
 
     fun buildPreparedExport(localSource: ItemSource, videoFilename: String): PreparedExport {
         val usedNames = mutableSetOf(videoFilename)
@@ -153,8 +191,7 @@ fun rememberDownloadExportController(
                     when (val resolution = viewModel.resolveExportFilename(item, localSource)) {
                         is ExportFilenameResolution.Original -> {
                             val prepared = buildPreparedExport(localSource, resolution.filename)
-                            pendingPickerExport = prepared
-                            folderPickerLauncher.launch(null)
+                            startWithDestination(prepared)
                         }
                         is ExportFilenameResolution.Fallback -> {
                             pendingFallbackConfirm =
@@ -179,8 +216,7 @@ fun rememberDownloadExportController(
                 TextButton(
                     onClick = {
                         pendingFallbackConfirm = null
-                        pendingPickerExport = prepared
-                        folderPickerLauncher.launch(null)
+                        scope.launch { startWithDestination(prepared) }
                     },
                 ) {
                     Text("Continue")

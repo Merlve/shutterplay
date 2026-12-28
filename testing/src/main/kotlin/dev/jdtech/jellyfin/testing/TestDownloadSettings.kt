@@ -14,6 +14,7 @@ class TestDownloadSettings(
     override var smartDownloads: Boolean = false,
     override var smartDownloadsSince: Long = 0L,
     override var smartDownloadsKeepReady: Int = 3,
+    override var downloadExportUri: String? = null,
 ) : DownloadSettings
 
 /** The current server of the tests: none until a test sets one. */

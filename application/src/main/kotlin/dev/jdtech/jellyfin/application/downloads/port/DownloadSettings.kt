@@ -29,4 +29,7 @@ interface DownloadSettings {
 
     /** How many episodes Smart Downloads keeps ready. */
     val smartDownloadsKeepReady: Int
+
+    /** Default SAF folder URI for exporting completed downloads, or null to ask each time. */
+    var downloadExportUri: String?
 }

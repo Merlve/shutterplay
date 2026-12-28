@@ -45,10 +45,13 @@ fun SettingsActionCard(preference: PreferenceAction, modifier: Modifier = Modifi
                     text = stringResource(preference.nameStringResource),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                preference.descriptionStringRes?.let {
+                val description =
+                    preference.descriptionText
+                        ?: preference.descriptionStringRes?.let { stringResource(id = it) }
+                if (description != null) {
                     Spacer(modifier = Modifier.height(MaterialTheme.spacings.extraSmall))
                     Text(
-                        text = stringResource(id = it),
+                        text = description,
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }

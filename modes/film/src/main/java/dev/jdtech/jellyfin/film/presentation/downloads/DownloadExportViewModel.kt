@@ -3,6 +3,7 @@ package dev.jdtech.jellyfin.film.presentation.downloads
 import androidx.lifecycle.ViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.jdtech.jellyfin.application.catalog.port.ItemCatalog
+import dev.jdtech.jellyfin.application.downloads.port.DownloadSettings
 import dev.jdtech.jellyfin.application.downloads.port.DownloadSources
 import dev.jdtech.jellyfin.domain.catalog.model.Episode
 import dev.jdtech.jellyfin.domain.catalog.model.Item
@@ -24,7 +25,19 @@ class DownloadExportViewModel
 constructor(
     private val catalog: ItemCatalog,
     private val downloadSources: DownloadSources,
+    private val downloadSettings: DownloadSettings,
 ) : ViewModel() {
+
+    val defaultExportUri: String?
+        get() = downloadSettings.downloadExportUri
+
+    fun setDefaultExportUri(uri: String?) {
+        downloadSettings.downloadExportUri = uri
+    }
+
+    fun clearDefaultExportUri() {
+        downloadSettings.downloadExportUri = null
+    }
 
     /**
      * Resolves the original Jellyfin filename for a completed local download:

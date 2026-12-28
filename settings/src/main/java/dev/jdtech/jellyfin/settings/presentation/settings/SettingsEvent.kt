@@ -32,4 +32,7 @@ sealed interface SettingsEvent {
 
     /** The Clear cache row did its work. */
     data object CacheCleared : SettingsEvent
+
+    /** Open the SAF folder picker (or change/clear dialog) for the default export location. */
+    data object PickExportLocation : SettingsEvent
 }

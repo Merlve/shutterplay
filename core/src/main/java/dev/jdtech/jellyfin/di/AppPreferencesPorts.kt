@@ -63,6 +63,10 @@ class AppPreferencesDownloadSettings @Inject constructor(private val preferences
 
     override val smartDownloadsKeepReady: Int
         get() = preferences.getValue(preferences.smartDownloadsKeepReady)
+
+    override var downloadExportUri: String?
+        get() = preferences.getValue(preferences.downloadExportUri)
+        set(value) = preferences.setValue(preferences.downloadExportUri, value)
 }
 
 /**
