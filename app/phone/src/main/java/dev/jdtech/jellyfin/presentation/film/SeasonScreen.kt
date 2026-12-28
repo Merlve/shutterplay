@@ -3,40 +3,40 @@ package dev.jdtech.jellyfin.presentation.film
 import android.content.Intent
 import android.widget.Toast
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -62,22 +62,26 @@ import dev.jdtech.jellyfin.film.presentation.season.SeasonEvent
 import dev.jdtech.jellyfin.film.presentation.season.SeasonState
 import dev.jdtech.jellyfin.film.presentation.season.SeasonViewModel
 import dev.jdtech.jellyfin.presentation.cast.LocalCastPlayback
+import dev.jdtech.jellyfin.presentation.film.components.ArtworkColors
 import dev.jdtech.jellyfin.presentation.film.components.ArtworkPlacement
-import dev.jdtech.jellyfin.presentation.film.components.Direction
+import dev.jdtech.jellyfin.presentation.film.components.DetailActionButtons
+import dev.jdtech.jellyfin.presentation.film.components.DetailHeroHeader
+import dev.jdtech.jellyfin.presentation.film.components.DetailTopBar
 import dev.jdtech.jellyfin.presentation.film.components.DownloadQualityDialog
 import dev.jdtech.jellyfin.presentation.film.components.DownloadUnwatchedDialog
 import dev.jdtech.jellyfin.presentation.film.components.EpisodeCard
-import dev.jdtech.jellyfin.presentation.film.components.ItemButtonsBar
-import dev.jdtech.jellyfin.presentation.film.components.ItemHeader
-import dev.jdtech.jellyfin.presentation.film.components.ItemPoster
-import dev.jdtech.jellyfin.presentation.film.components.ItemTopBar
 import dev.jdtech.jellyfin.presentation.film.components.LoadingOrError
 import dev.jdtech.jellyfin.presentation.film.components.episodeRowDownloadClick
+import dev.jdtech.jellyfin.presentation.film.components.extractArtworkColors
 import dev.jdtech.jellyfin.presentation.film.components.groupedItemShape
 import dev.jdtech.jellyfin.presentation.film.components.playDownloadedItem
+import dev.jdtech.jellyfin.presentation.film.components.rememberArtworkColorScheme
 import dev.jdtech.jellyfin.presentation.film.components.rememberArtworkState
 import dev.jdtech.jellyfin.presentation.film.components.rememberTopBarBackgroundAlpha
 import dev.jdtech.jellyfin.presentation.film.components.rememberUndoController
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import dev.jdtech.jellyfin.presentation.theme.FindroidTheme
 import dev.jdtech.jellyfin.presentation.theme.spacings
 import dev.jdtech.jellyfin.presentation.utils.Layout
@@ -277,89 +281,107 @@ private fun SeasonScreenLayout(
     }
     // CE (#437): the artwork under the top bar, if any; shared by the header and the bar.
     val artwork = rememberArtworkState(state.season, ArtworkPlacement.Header)
+    val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    var extractedColors by
+        remember(state.season?.id, darkTheme) { mutableStateOf<ArtworkColors?>(null) }
+    val artworkColorScheme = rememberArtworkColorScheme(extractedColors, MaterialTheme.colorScheme)
+    val coroutineScope = rememberCoroutineScope()
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        state.season?.let { season ->
-            LazyColumn(
-                modifier = Modifier.fillMaxWidth(),
-                state = lazyListState,
-                contentPadding = PaddingValues(bottom = paddingBottom),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                item {
-                    ItemHeader(
-                        item = season,
-                        lazyListState = lazyListState,
-                        artwork = artwork,
-                        content = {
-                            Row(
+    MaterialTheme(colorScheme = artworkColorScheme) {
+        CompositionLocalProvider(LocalContentColor provides artworkColorScheme.onBackground) {
+            Box(modifier = Modifier.fillMaxSize().background(artworkColorScheme.background)) {
+                state.season?.let { season ->
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth(),
+                        state = lazyListState,
+                        contentPadding = PaddingValues(bottom = paddingBottom),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        item {
+                            DetailHeroHeader(
+                                item = season,
+                                lazyListState = lazyListState,
+                                artwork = artwork,
+                                pageColor = artworkColorScheme.background,
+                                logoUri = season.images.showLogo,
+                                fallbackTitle = season.seriesName.ifBlank { season.name },
+                                onBitmapLoaded = { bitmap ->
+                                    coroutineScope.launch {
+                                        extractedColors =
+                                            withContext(Dispatchers.Default) {
+                                                extractArtworkColors(bitmap, darkTheme)
+                                            }
+                                    }
+                                },
+                            )
+                            Column(
                                 modifier =
-                                    Modifier.align(Alignment.BottomStart)
-                                        .padding(start = paddingStart, end = paddingEnd),
-                                verticalAlignment = Alignment.Bottom,
+                                    Modifier.padding(start = paddingStart, end = paddingEnd),
                             ) {
-                                ItemPoster(
-                                    item = season,
-                                    direction = Direction.VERTICAL,
-                                    modifier =
-                                        Modifier.width(120.dp).clip(MaterialTheme.shapes.small),
-                                )
-                                Spacer(Modifier.width(MaterialTheme.spacings.medium))
-                                Column(modifier = Modifier) {
+                                Spacer(Modifier.height(MaterialTheme.spacings.small))
+                                if (season.seriesName.isNotBlank()) {
                                     Text(
                                         text = season.seriesName,
-                                        modifier = Modifier.copyOnLongClick(season.seriesName),
-                                        overflow = TextOverflow.Ellipsis,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary,
                                         maxLines = 1,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                    )
-                                    Text(
-                                        text = season.name,
-                                        modifier = Modifier.copyOnLongClick(season.name),
                                         overflow = TextOverflow.Ellipsis,
-                                        maxLines = 3,
-                                        style = MaterialTheme.typography.headlineMedium,
+                                        modifier =
+                                            Modifier.clickable {
+                                                onAction(
+                                                    SeasonAction.NavigateToSeries(season.seriesId),
+                                                )
+                                            },
                                     )
+                                    Spacer(Modifier.height(MaterialTheme.spacings.extraSmall))
                                 }
+                                Text(
+                                    text = season.name,
+                                    modifier = Modifier.copyOnLongClick(season.name),
+                                    overflow = TextOverflow.Ellipsis,
+                                    maxLines = 3,
+                                    style = MaterialTheme.typography.headlineSmall,
+                                )
+                                Spacer(Modifier.height(MaterialTheme.spacings.small))
+                                DetailActionButtons(
+                                    item = season,
+                                    downloaderState =
+                                        if (episodes.isNotEmpty()) DownloaderState() else null,
+                                    onPlayClick = { startFromBeginning ->
+                                        onAction(
+                                            SeasonAction.Play(
+                                                startFromBeginning = startFromBeginning,
+                                            ),
+                                        )
+                                    },
+                                    onShuffleClick = { onAction(SeasonAction.Shuffle) },
+                                    onMarkAsPlayedClick = {
+                                        when (season.played) {
+                                            true -> onAction(SeasonAction.UnmarkAsPlayed)
+                                            false -> onAction(SeasonAction.MarkAsPlayed)
+                                        }
+                                    },
+                                    onMarkAsFavoriteClick = {
+                                        when (season.favorite) {
+                                            true -> onAction(SeasonAction.UnmarkAsFavorite)
+                                            false -> onAction(SeasonAction.MarkAsFavorite)
+                                        }
+                                    },
+                                    onDownloadClick = onDownloadSeason,
+                                    onDownloadCancelClick = {},
+                                    onDownloadDeleteClick = onDeleteSeasonDownloads,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    canPlay = episodes.isNotEmpty(),
+                                    canDownload = anyCanDownload,
+                                    isDownloaded = hasDownloads,
+                                    hasMoreToDownload =
+                                        episodes.any {
+                                            it.canDownload && episodeProgress[it.id]?.stage == null
+                                        },
+                                )
                             }
-                        },
-                    )
-                    Spacer(Modifier.height(MaterialTheme.spacings.default.div(2)))
-                    ItemButtonsBar(
-                        item = season,
-                        downloaderState = if (episodes.isNotEmpty()) DownloaderState() else null,
-                        onPlayClick = { startFromBeginning ->
-                            onAction(SeasonAction.Play(startFromBeginning = startFromBeginning))
-                        },
-                        onShuffleClick = { onAction(SeasonAction.Shuffle) },
-                        onMarkAsPlayedClick = {
-                            when (season.played) {
-                                true -> onAction(SeasonAction.UnmarkAsPlayed)
-                                false -> onAction(SeasonAction.MarkAsPlayed)
-                            }
-                        },
-                        onMarkAsFavoriteClick = {
-                            when (season.favorite) {
-                                true -> onAction(SeasonAction.UnmarkAsFavorite)
-                                false -> onAction(SeasonAction.MarkAsFavorite)
-                            }
-                        },
-                        onTrailerClick = {},
-                        onDownloadClick = onDownloadSeason,
-                        onDownloadCancelClick = {},
-                        onDownloadDeleteClick = onDeleteSeasonDownloads,
-                        modifier =
-                            Modifier.padding(start = paddingStart, end = paddingEnd).fillMaxWidth(),
-                        canPlay = episodes.isNotEmpty(),
-                        canDownload = anyCanDownload,
-                        isDownloaded = hasDownloads,
-                        hasMoreToDownload =
-                            episodes.any {
-                                it.canDownload && episodeProgress[it.id]?.stage == null
-                            },
-                    )
-                    Spacer(Modifier.height(MaterialTheme.spacings.default))
-                }
+                            Spacer(Modifier.height(MaterialTheme.spacings.default))
+                        }
                 // Download summary. Counts episodes behind an Undo snackbar too, so the list
                 // doesn't jump when the only download is being removed.
                 val downloadedCount =
@@ -455,45 +477,34 @@ private fun SeasonScreenLayout(
                 )
             }
 
-        LightStatusBarOverArtwork(artwork.hasArtwork, rememberTopBarBackgroundAlpha(lazyListState))
-        ItemTopBar(
-            hasBackButton = true,
-            hasHomeButton = true,
-            backgroundAlpha = rememberTopBarBackgroundAlpha(lazyListState),
-            overArtwork = artwork.hasArtwork,
-            onBackClick = { onAction(SeasonAction.OnBackClick) },
-            onHomeClick = { onAction(SeasonAction.OnHomeClick) },
-        ) {
-            Spacer(modifier = Modifier.width(MaterialTheme.spacings.extraSmall))
-            state.season?.let { season ->
-                Button(
-                    onClick = { onAction(SeasonAction.NavigateToSeries(season.seriesId)) },
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = Color.Black.copy(alpha = 0.5f),
-                            contentColor = Color.White,
-                        ),
-                ) {
-                    Text(text = season.seriesName, overflow = TextOverflow.Ellipsis, maxLines = 1)
+                LightStatusBarOverArtwork(
+                    artwork.hasArtwork,
+                    rememberTopBarBackgroundAlpha(lazyListState),
+                )
+                DetailTopBar(
+                    onBackClick = { onAction(SeasonAction.OnBackClick) },
+                    backgroundAlpha = rememberTopBarBackgroundAlpha(lazyListState),
+                    overArtwork = artwork.hasArtwork,
+                )
+
+                episodeQualityTarget?.let { episode ->
+                    DownloadQualityDialog(
+                        capped = state.cappedDownloads,
+                        onSelect = { maxBitrate ->
+                            onAction(SeasonAction.DownloadEpisode(episode, maxBitrate))
+                            episodeQualityTarget = null
+                        },
+                        onDismiss = { episodeQualityTarget = null },
+                    )
                 }
+
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier =
+                        Modifier.align(Alignment.BottomCenter).padding(bottom = safePadding.bottom),
+                )
             }
         }
-
-        episodeQualityTarget?.let { episode ->
-            DownloadQualityDialog(
-                capped = state.cappedDownloads,
-                onSelect = { maxBitrate ->
-                    onAction(SeasonAction.DownloadEpisode(episode, maxBitrate))
-                    episodeQualityTarget = null
-                },
-                onDismiss = { episodeQualityTarget = null },
-            )
-        }
-
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = safePadding.bottom),
-        )
     }
 }
 

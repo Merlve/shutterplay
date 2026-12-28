@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -95,6 +96,53 @@ fun DetailHeroHeader(
     logoUri: String? = item.images.logo,
     fallbackTitle: String = item.name,
 ) {
+    DetailHeroHeaderBase(
+        item = item,
+        artwork = artwork,
+        pageColor = pageColor,
+        originalTitle = originalTitle,
+        logoUri = logoUri,
+        fallbackTitle = fallbackTitle,
+        backdropModifier = Modifier.fillMaxSize().parallaxLayoutModifier(scrollState = scrollState, rate = 2),
+        onBitmapLoaded = onBitmapLoaded,
+    )
+}
+
+@Composable
+fun DetailHeroHeader(
+    item: Item,
+    lazyListState: LazyListState,
+    artwork: ArtworkState,
+    pageColor: Color,
+    onBitmapLoaded: (Bitmap) -> Unit,
+    originalTitle: String? = null,
+    logoUri: String? = item.images.logo,
+    fallbackTitle: String = item.name,
+) {
+    DetailHeroHeaderBase(
+        item = item,
+        artwork = artwork,
+        pageColor = pageColor,
+        originalTitle = originalTitle,
+        logoUri = logoUri,
+        fallbackTitle = fallbackTitle,
+        backdropModifier =
+            Modifier.fillMaxSize().parallaxLayoutModifier(lazyListState = lazyListState, rate = 2),
+        onBitmapLoaded = onBitmapLoaded,
+    )
+}
+
+@Composable
+private fun DetailHeroHeaderBase(
+    item: Item,
+    artwork: ArtworkState,
+    pageColor: Color,
+    originalTitle: String?,
+    logoUri: String?,
+    fallbackTitle: String,
+    backdropModifier: Modifier,
+    onBitmapLoaded: (Bitmap) -> Unit,
+) {
     val safePadding = rememberSafePadding()
     var logoFailed by remember(item.id, logoUri) { mutableStateOf(false) }
 
@@ -129,9 +177,7 @@ fun DetailHeroHeader(
         Box(modifier = Modifier.fillMaxWidth().height(headerHeight).clipToBounds()) {
             ArtworkBackdrop(
                 state = artwork,
-                modifier =
-                    Modifier.fillMaxSize()
-                        .parallaxLayoutModifier(scrollState = scrollState, rate = 2),
+                modifier = backdropModifier,
                 alignment = Alignment.TopCenter,
                 onBitmapLoaded = onBitmapLoaded,
             )
