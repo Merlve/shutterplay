@@ -302,6 +302,9 @@ interface ServerDatabaseDao {
     @Query("UPDATE sources SET smartQueued = 0 WHERE itemId = :itemId")
     suspend fun clearSourceSmartQueued(itemId: ItemId)
 
+    @Query("UPDATE sources SET originalFilename = :originalFilename WHERE id = :id")
+    suspend fun setSourceOriginalFilename(id: MediaSourceId, originalFilename: String)
+
     @Query("DELETE FROM sources WHERE id = :id") suspend fun deleteSource(id: MediaSourceId)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

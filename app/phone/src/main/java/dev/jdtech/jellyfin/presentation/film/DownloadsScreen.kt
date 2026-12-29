@@ -74,6 +74,7 @@ import dev.jdtech.jellyfin.core.presentation.session.LocalServerSession
 import dev.jdtech.jellyfin.domain.catalog.model.Item
 import dev.jdtech.jellyfin.domain.catalog.model.Movie
 import dev.jdtech.jellyfin.domain.catalog.model.Show
+import dev.jdtech.jellyfin.domain.catalog.model.isDownloaded
 import dev.jdtech.jellyfin.domain.common.model.ItemId
 import dev.jdtech.jellyfin.domain.common.model.asString
 import dev.jdtech.jellyfin.domain.common.model.toItemId
@@ -87,6 +88,7 @@ import dev.jdtech.jellyfin.film.presentation.downloads.queueCounts
 import dev.jdtech.jellyfin.models.CollectionSection
 import dev.jdtech.jellyfin.models.UiText
 import dev.jdtech.jellyfin.presentation.components.LocalFloatingNavBarBottomPadding
+import dev.jdtech.jellyfin.presentation.export.rememberDownloadExportController
 import dev.jdtech.jellyfin.presentation.film.components.ActiveDownloadRow
 import dev.jdtech.jellyfin.presentation.film.components.DownloadRow
 import dev.jdtech.jellyfin.presentation.film.components.EmptyState
@@ -136,6 +138,8 @@ fun DownloadsScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    val exportController = rememberDownloadExportController()
+
     DownloadsScreenLayout(
         // CE (#866): never a frame of the previous user's played state and progress after a
         // switch.
@@ -150,6 +154,7 @@ fun DownloadsScreen(
         onRetryClick = { viewModel.loadItems() },
         onBrowseLibraryClick = onBrowseLibraryClick,
         onStorageClick = onStorageClick,
+        onExportItem = { item -> exportController.export(item) },
     )
 }
 
@@ -167,6 +172,7 @@ internal fun DownloadsScreenLayout(
     onRetryClick: () -> Unit,
     onBrowseLibraryClick: (() -> Unit)?,
     onStorageClick: () -> Unit,
+    onExportItem: (Item) -> Unit = {},
 ) {
     val context = LocalContext.current
     val widthClass = currentWidthClass()
@@ -416,6 +422,10 @@ internal fun DownloadsScreenLayout(
                                 if (!selecting && canPlayDirectly(item)) {
                                     { context.playDownloadedItem(item) }
                                 } else null,
+                            onExportClick =
+                                if (!selecting && item is Movie && item.isDownloaded()) {
+                                    { onExportItem(item) }
+                                } else null,
                             onRemove = { removeItems(listOf(item)) },
                             modifier = capped,
                         )
@@ -567,6 +577,7 @@ private fun LibraryRow(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onPlayClick: (() -> Unit)?,
+    onExportClick: (() -> Unit)?,
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -622,8 +633,21 @@ private fun LibraryRow(
             onClick = onClick,
             onLongClick = if (selected == null) onLongClick else null,
             trailing =
-                selected?.let { isSelected ->
-                    { Checkbox(checked = isSelected, onCheckedChange = { onClick() }) }
+                when {
+                    selected != null -> {
+                        { Checkbox(checked = selected, onCheckedChange = { onClick() }) }
+                    }
+                    onExportClick != null -> {
+                        {
+                            IconButton(onClick = onExportClick) {
+                                Icon(
+                                    painter = painterResource(CoreR.drawable.ic_save),
+                                    contentDescription = "Export",
+                                )
+                            }
+                        }
+                    }
+                    else -> null
                 },
         )
     }

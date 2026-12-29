@@ -22,10 +22,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -65,7 +68,11 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import dev.jdtech.jellyfin.core.R as CoreR
 import dev.jdtech.jellyfin.core.presentation.downloader.DownloaderState
+import dev.jdtech.jellyfin.domain.catalog.model.Episode
 import dev.jdtech.jellyfin.domain.catalog.model.Item
+import dev.jdtech.jellyfin.domain.catalog.model.Movie
+import dev.jdtech.jellyfin.domain.catalog.model.Show
+import dev.jdtech.jellyfin.domain.catalog.model.Trailer
 import dev.jdtech.jellyfin.domain.catalog.model.getVersions
 import dev.jdtech.jellyfin.domain.catalog.model.isDownloaded
 import dev.jdtech.jellyfin.domain.common.model.MediaSourceId
@@ -369,10 +376,36 @@ fun DetailActionButtons(
         null,
     hasMoreToDownload: Boolean = false,
     onShuffleClick: (() -> Unit)? = null,
+    trailers: List<Trailer> = emptyList(),
+    onTrailerClick: ((uri: String) -> Unit)? = null,
+    onExportClick: (() -> Unit)? = null,
 ) {
     val currentDownloaderState = downloaderStateProvider?.invoke() ?: downloaderState
     val context = LocalContext.current
     val serverAway = LocalServerStatus.current.confirmedUnreachable
+
+    val resolvedTrailers =
+        remember(item, trailers) {
+            if (trailers.isNotEmpty()) {
+                trailers
+            } else {
+                val all =
+                    when (item) {
+                        is Movie -> item.trailers
+                        is Show -> item.trailers
+                        is Episode -> item.trailers
+                        else -> emptyList()
+                    }
+                val first =
+                    when (item) {
+                        is Movie -> item.trailer
+                        is Show -> item.trailer
+                        else -> null
+                    }
+                all.ifEmpty { listOfNotNull(first?.let { Trailer(name = null, url = it) }) }
+            }
+        }
+    var trailerMenuOpen by remember { mutableStateOf(false) }
 
     var cancelDownloadDialogOpen by remember { mutableStateOf(false) }
     var deleteDownloadDialogOpen by remember { mutableStateOf(false) }
@@ -431,6 +464,7 @@ fun DetailActionButtons(
                 contentDescription = stringResource(CoreR.string.check_button_description),
                 selected = item.played,
                 onClick = onMarkAsPlayedClick,
+                role = null,
                 modifier =
                     Modifier.semantics {
                         role = Role.Checkbox
@@ -492,6 +526,55 @@ fun DetailActionButtons(
                 indeterminate = isDownloadQueued,
                 onClick = downloadAction,
             )
+
+            if (isDownloaded && !isDownloading && onExportClick != null) {
+                DetailCircleActionButton(
+                    painter = painterResource(CoreR.drawable.ic_save),
+                    contentDescription = "Export",
+                    selected = false,
+                    onClick = onExportClick,
+                )
+            }
+
+            if (resolvedTrailers.isNotEmpty() && onTrailerClick != null && !serverAway) {
+                Box {
+                    DetailCircleActionButton(
+                        painter = painterResource(CoreR.drawable.ic_film),
+                        contentDescription = "Play trailer",
+                        selected = false,
+                        onClick = {
+                            if (resolvedTrailers.size == 1) {
+                                onTrailerClick(resolvedTrailers.first().url)
+                            } else {
+                                trailerMenuOpen = true
+                            }
+                        },
+                    )
+                    DropdownMenu(
+                        expanded = trailerMenuOpen,
+                        onDismissRequest = { trailerMenuOpen = false },
+                    ) {
+                        resolvedTrailers.forEachIndexed { index, trailer ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text =
+                                            trailer.name
+                                                ?: stringResource(
+                                                    CoreR.string.item_trailer_number,
+                                                    index + 1,
+                                                ),
+                                    )
+                                },
+                                onClick = {
+                                    trailerMenuOpen = false
+                                    onTrailerClick(trailer.url)
+                                },
+                            )
+                        }
+                    }
+                }
+            }
 
             if (onShuffleClick != null) {
                 DetailCircleActionButton(
@@ -587,6 +670,7 @@ private fun DetailCircleActionButton(
     enabled: Boolean = true,
     progress: Float? = null,
     indeterminate: Boolean = false,
+    role: Role? = Role.Button,
 ) {
     val darkSurface = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val onSurface = MaterialTheme.colorScheme.onSurface
@@ -609,35 +693,42 @@ private fun DetailCircleActionButton(
             onSurface
         }
 
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        shape = CircleShape,
-        color = containerColor,
-        contentColor = contentColor,
-        border = BorderStroke(1.dp, borderColor),
-        modifier = modifier.size(52.dp).alpha(if (enabled) 1f else 0.38f),
+    Box(
+        modifier =
+            modifier
+                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                .clip(CircleShape)
+                .clickable(enabled = enabled, role = role, onClick = onClick),
+        contentAlignment = Alignment.Center,
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            if (indeterminate) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(44.dp),
-                    strokeWidth = 2.5.dp,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            } else if (progress != null) {
-                CircularProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier.size(44.dp),
-                    strokeWidth = 2.5.dp,
-                    color = MaterialTheme.colorScheme.primary,
+        Surface(
+            shape = CircleShape,
+            color = containerColor,
+            contentColor = contentColor,
+            border = BorderStroke(1.dp, borderColor),
+            modifier = Modifier.size(42.dp).alpha(if (enabled) 1f else 0.38f),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                if (indeterminate) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(34.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                } else if (progress != null) {
+                    CircularProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier.size(34.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Icon(
+                    painter = painter,
+                    contentDescription = contentDescription,
+                    modifier = Modifier.size(18.dp),
                 )
             }
-            Icon(
-                painter = painter,
-                contentDescription = contentDescription,
-                modifier = Modifier.size(22.dp),
-            )
         }
     }
 }

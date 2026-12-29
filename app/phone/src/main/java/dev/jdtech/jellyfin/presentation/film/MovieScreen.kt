@@ -62,6 +62,7 @@ import dev.jdtech.jellyfin.film.presentation.movie.MovieAction
 import dev.jdtech.jellyfin.film.presentation.movie.MovieState
 import dev.jdtech.jellyfin.film.presentation.movie.MovieViewModel
 import dev.jdtech.jellyfin.presentation.cast.LocalCastPlayback
+import dev.jdtech.jellyfin.presentation.export.rememberDownloadExportController
 import dev.jdtech.jellyfin.presentation.film.components.ActorsRow
 import dev.jdtech.jellyfin.presentation.film.components.ArtworkColors
 import dev.jdtech.jellyfin.presentation.film.components.ArtworkPlacement
@@ -112,6 +113,7 @@ fun MovieScreen(
     val context = LocalContext.current
     val castPlayback = LocalCastPlayback.current
     val uriHandler = LocalUriHandler.current
+    val exportController = rememberDownloadExportController()
     // CE (#281): with the server away the page of a deleted download cannot load again either.
     val serverAway = LocalServerStatus.current.unreachable
 
@@ -191,6 +193,7 @@ fun MovieScreen(
             viewModel.onAction(action)
         },
         onDownloaderAction = { action -> downloaderViewModel.onAction(action) },
+        onExportClick = { movie -> exportController.export(movie) },
     )
 }
 
@@ -203,6 +206,7 @@ private fun MovieScreenLayout(
     downloaderState: () -> DownloaderState,
     onAction: (MovieAction) -> Unit,
     onDownloaderAction: (DownloaderAction) -> Unit,
+    onExportClick: (Movie) -> Unit = {},
 ) {
     // CE (#510): above the narrow/wide branch, so the sheet stays open, on the version picked,
     // when a rotation, a fold or a resized window changes the layout. Shown once there is
@@ -378,6 +382,8 @@ private fun MovieScreenLayout(
                         onDownloadDeleteClick = {
                             onDownloaderAction(DownloaderAction.DeleteDownload(movie))
                         },
+                        onTrailerClick = { uri -> onAction(MovieAction.PlayTrailer(uri)) },
+                        onExportClick = { onExportClick(movie) },
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(MaterialTheme.spacings.small))

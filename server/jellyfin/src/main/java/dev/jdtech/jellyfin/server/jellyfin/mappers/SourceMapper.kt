@@ -4,6 +4,7 @@ import dev.jdtech.jellyfin.domain.catalog.model.ItemSource
 import dev.jdtech.jellyfin.domain.catalog.model.ItemSourceType
 import dev.jdtech.jellyfin.domain.common.model.ItemId
 import dev.jdtech.jellyfin.domain.common.model.toMediaSourceId
+import dev.jdtech.jellyfin.domain.downloads.rule.extractOriginalFilename
 import org.jellyfin.sdk.model.api.MediaProtocol
 import org.jellyfin.sdk.model.api.MediaSourceInfo
 
@@ -44,6 +45,7 @@ internal suspend fun MediaSourceInfo.toItemSource(
         defaultAudioStreamIndex = defaultAudioStreamIndex,
         defaultSubtitleStreamIndex = defaultSubtitleStreamIndex,
         transcodeBitrate = transcodeUrl?.takeIf { transcoded }?.let(::transcodeBitrateOf),
+        originalFilename = extractOriginalFilename(this.path),
     )
 }
 

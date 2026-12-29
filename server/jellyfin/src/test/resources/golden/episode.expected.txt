@@ -75,6 +75,7 @@ Episode(
         playSessionId = null
         defaultSubtitleStreamIndex = null
         transcodeBitrate = null
+        originalFilename = "Breaking Bad (2008) - S01E1.mkv"
       )
   ]
   played = true
@@ -348,4 +349,10 @@ Episode(
   )
   chapters = []
   trickplayInfo = {}
+  trailers = [
+    - Trailer(
+        name = null
+        url = "https://www.youtube.com/watch?v=yAAphfWE3Vs"
+      )
+  ]
 )

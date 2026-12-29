@@ -113,6 +113,7 @@ android {
 
             reset()
             include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            isUniversalApk = true
         }
     }
 
@@ -153,7 +154,7 @@ androidComponents {
             val abi =
                 output.filters
                     .firstOrNull { it.filterType == FilterConfiguration.FilterType.ABI }
-                    ?.identifier
+                    ?.identifier ?: "universal"
             // CE-owned: the phone name plus "-tv", so the TV APK says what it is (ADR 0006).
             output.outputFileName.set(
                 "shutterplay-v${output.versionName.get()}-${variant.flavorName}-tv-$abi.apk",

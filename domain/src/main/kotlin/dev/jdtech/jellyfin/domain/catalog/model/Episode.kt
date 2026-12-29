@@ -43,4 +43,6 @@ data class Episode(
     override val images: ItemImages,
     override val chapters: List<Chapter>,
     override val trickplayInfo: Map<MediaSourceId, ItemTrickplayInfo>?,
+    /** Remote trailers attached directly to the episode, if any. */
+    val trailers: List<Trailer> = emptyList(),
 ) : Item, Playable

@@ -136,6 +136,10 @@ class RoomDownloadStore(private val database: ServerDatabaseDao) :
         database.clearSourceSmartQueued(itemId)
     }
 
+    override suspend fun setOriginalFilename(id: MediaSourceId, originalFilename: String) {
+        database.setSourceOriginalFilename(id, originalFilename)
+    }
+
     override suspend fun seriesIdsWithCompletedDownloads(serverId: ServerId): List<ItemId> =
         database.getSeriesIdsWithCompletedDownloads(serverId)
 

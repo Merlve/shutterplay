@@ -16,13 +16,15 @@ import androidx.compose.ui.unit.dp
 fun BaseBadge(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.primary,
+    compact: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val size = if (compact) 18.dp else 24.dp
     Box(
         modifier =
             modifier
-                .defaultMinSize(minWidth = 24.dp, minHeight = 24.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .defaultMinSize(minWidth = size, minHeight = size)
+                .clip(RoundedCornerShape(size / 2))
                 .background(color),
     ) {
         content()

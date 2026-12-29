@@ -33,6 +33,8 @@ data class ItemSource(
      * (video and audio together). Null when the server does not say, and for the original file.
      */
     val transcodeBitrate: Int? = null,
+    /** Original filename (with extension) from the server's media source path, for export. */
+    val originalFilename: String? = null,
 )
 
 enum class ItemSourceType {

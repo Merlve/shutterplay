@@ -50,6 +50,7 @@ internal suspend fun BaseItemDto.toEpisode(
             images = toItemImages(context.baseUrl),
             chapters = toChapters(),
             trickplayInfo = toItemTrickplayInfo(),
+            trailers = remoteTrailers.toTrailers(),
         )
     } catch (_: NullPointerException) {
         null

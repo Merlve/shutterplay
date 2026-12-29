@@ -118,6 +118,7 @@ android {
 
             reset()
             include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            isUniversalApk = true
         }
     }
 
@@ -159,7 +160,7 @@ androidComponents {
             val abi =
                 output.filters
                     .firstOrNull { it.filterType == FilterConfiguration.FilterType.ABI }
-                    ?.identifier
+                    ?.identifier ?: "universal"
             // CE-owned: "shutterplay-" so the APKs carry the app name, not upstream's.
             output.outputFileName.set(
                 "shutterplay-v${output.versionName.get()}-${variant.flavorName}-$abi.apk",

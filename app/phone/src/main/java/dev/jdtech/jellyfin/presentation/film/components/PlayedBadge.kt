@@ -14,14 +14,18 @@ import dev.jdtech.jellyfin.core.R as CoreR
 import dev.jdtech.jellyfin.presentation.theme.FindroidTheme
 
 @Composable
-fun PlayedBadge(modifier: Modifier = Modifier) {
-    BaseBadge(modifier = modifier, color = MaterialTheme.colorScheme.tertiary) {
+fun PlayedBadge(modifier: Modifier = Modifier, compact: Boolean = false) {
+    BaseBadge(
+        modifier = modifier,
+        color = MaterialTheme.colorScheme.tertiary,
+        compact = compact,
+    ) {
         Icon(
             painter = painterResource(CoreR.drawable.ic_check),
             // #441: not "Episode watched indicator", which a movie or a show card said too.
             contentDescription = stringResource(CoreR.string.ce_watched),
             tint = MaterialTheme.colorScheme.onTertiary,
-            modifier = Modifier.size(16.dp).align(Alignment.Center),
+            modifier = Modifier.size(if (compact) 12.dp else 16.dp).align(Alignment.Center),
         )
     }
 }

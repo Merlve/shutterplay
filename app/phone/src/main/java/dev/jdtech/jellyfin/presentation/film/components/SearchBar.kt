@@ -7,14 +7,19 @@ import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -25,6 +30,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +42,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -49,18 +56,29 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.jdtech.jellyfin.core.R as CoreR
+import dev.jdtech.jellyfin.core.presentation.spoiler.LocalSpoilers
+import dev.jdtech.jellyfin.core.presentation.spoiler.revealOnLongClick
+import dev.jdtech.jellyfin.domain.catalog.model.Episode
+import dev.jdtech.jellyfin.domain.catalog.model.Item
+import dev.jdtech.jellyfin.domain.catalog.model.Movie
+import dev.jdtech.jellyfin.domain.catalog.model.Show
+import dev.jdtech.jellyfin.domain.catalog.model.isDownloaded
 import dev.jdtech.jellyfin.film.R as FilmR
 import dev.jdtech.jellyfin.film.presentation.search.SearchAction
 import dev.jdtech.jellyfin.film.presentation.search.SearchState
 import dev.jdtech.jellyfin.presentation.theme.spacings
 import dev.jdtech.jellyfin.presentation.utils.GridCellsAdaptiveWithMinColumns
 import dev.jdtech.jellyfin.presentation.utils.Layout
+import dev.jdtech.jellyfin.presentation.utils.WidthClass
 import dev.jdtech.jellyfin.presentation.utils.currentWidthClass
+import dev.jdtech.jellyfin.presentation.utils.keyboardFocusRing
 import dev.jdtech.jellyfin.presentation.utils.rememberSafePadding
+import dev.jdtech.jellyfin.utils.copyOnLongClick
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
@@ -243,21 +261,29 @@ fun FilmSearchBar(
         modifier = modifier.padding(start = searchBarPaddingStart, end = searchBarPaddingEnd),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
+            val widthClass = currentWidthClass()
+            val compactPortrait = widthClass == WidthClass.Compact
+            val sidePadding = if (compactPortrait) 14.dp else MaterialTheme.spacings.default
+            val horizontalGap = if (compactPortrait) 14.dp else MaterialTheme.spacings.default
             LazyVerticalGrid(
                 columns =
-                    GridCellsAdaptiveWithMinColumns(
-                        minSize = Layout.gridMinCell(currentWidthClass()),
-                        minColumns = 2,
-                    ),
+                    if (compactPortrait) {
+                        GridCells.Fixed(3)
+                    } else {
+                        GridCellsAdaptiveWithMinColumns(
+                            minSize = Layout.gridMinCell(widthClass),
+                            minColumns = 2,
+                        )
+                    },
                 modifier = Modifier.fillMaxSize(),
                 contentPadding =
                     PaddingValues(
-                        start = safePadding.start + MaterialTheme.spacings.default,
+                        start = safePadding.start + sidePadding,
                         top = MaterialTheme.spacings.default,
-                        end = safePadding.end + MaterialTheme.spacings.default,
+                        end = safePadding.end + sidePadding,
                         bottom = safePadding.bottom + MaterialTheme.spacings.default,
                     ),
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.default),
+                horizontalArrangement = Arrangement.spacedBy(horizontalGap),
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.default),
             ) {
                 // CE (#775): results of a search made while the server was away come from the
@@ -272,12 +298,20 @@ fun FilmSearchBar(
                 // query.
                 val results = if (query.isBlank()) emptyList() else state.items
                 items(items = results, key = { it.id }) { item ->
-                    ItemCard(
-                        item = item,
-                        direction = Direction.VERTICAL,
-                        onClick = { onAction(SearchAction.OnItemClick(item)) },
-                        modifier = Modifier.animateItem(),
-                    )
+                    if (compactPortrait) {
+                        SearchResultCard(
+                            item = item,
+                            onClick = { onAction(SearchAction.OnItemClick(item)) },
+                            modifier = Modifier.animateItem(),
+                        )
+                    } else {
+                        ItemCard(
+                            item = item,
+                            direction = Direction.VERTICAL,
+                            onClick = { onAction(SearchAction.OnItemClick(item)) },
+                            modifier = Modifier.animateItem(),
+                        )
+                    }
                 }
             }
             // state.query trails query during the debounce, so this can't flash while typing.
@@ -301,3 +335,91 @@ fun FilmSearchBar(
         }
     }
 }
+
+@Composable
+private fun SearchResultCard(
+    item: Item,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spoilers = LocalSpoilers.current
+    val hidden = spoilers.hides(item)
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .keyboardFocusRing(MaterialTheme.shapes.small)
+                .clip(MaterialTheme.shapes.small)
+                .then(
+                    if (hidden) {
+                        Modifier.revealOnLongClick(item, onClick = onClick)
+                    } else {
+                        Modifier.copyOnLongClick(item.name, onClick = onClick)
+                    },
+                ),
+    ) {
+        Surface(shape = MaterialTheme.shapes.small) {
+            Box {
+                ItemPoster(
+                    item = item,
+                    direction = Direction.VERTICAL,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(
+                    modifier = Modifier.align(Alignment.TopEnd).padding(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.extraSmall),
+                ) {
+                    if (item.isDownloaded()) DownloadedBadge(compact = true)
+                    if (item.played) PlayedBadge(compact = true)
+                    item.unplayedItemCount?.takeIf { it > 0 }?.let {
+                        ItemCountBadge(it, compact = true)
+                    }
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        val title = if (item is Episode) item.seriesName else item.name
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodySmall,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        searchResultYearText(item)?.let { year ->
+            Text(
+                text = year,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+internal fun searchResultYearText(item: Item): String? =
+    when (item) {
+        is Movie -> item.productionYear?.toString() ?: item.premiereDate?.year?.toString()
+        is Show -> {
+            val startYear = item.productionYear?.toString()
+            when (item.status) {
+                "Continuing" -> startYear?.let { "$it-Present" }
+                "Ended" -> {
+                    val endYear = item.endDate?.year?.toString()
+                    when {
+                        startYear != null && endYear != null && startYear != endYear ->
+                            "$startYear-$endYear"
+                        startYear != null -> startYear
+                        endYear != null -> endYear
+                        else -> null
+                    }
+                }
+                else -> startYear
+            }
+        }
+        else -> null
+    }

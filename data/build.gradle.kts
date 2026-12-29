@@ -39,6 +39,11 @@ android {
 
 room3 { schemaDirectory("$projectDir/schemas") }
 
+// Ensure Room writes any newly bumped schema JSON before test assets are packaged.
+tasks.matching { it.name.contains("UnitTestAssets") }.configureEach {
+    dependsOn("copyRoomSchemas")
+}
+
 // CE (#739): `-Dgolden.update=true` on the Gradle command line reaches the test JVM, so
 // ItemMapperGoldenTest can write its expected files instead of comparing with them.
 tasks.withType<Test>().configureEach {

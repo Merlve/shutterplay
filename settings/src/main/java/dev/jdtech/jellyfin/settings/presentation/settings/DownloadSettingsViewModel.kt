@@ -1,7 +1,9 @@
 package dev.jdtech.jellyfin.settings.presentation.settings
 
 import android.content.Context
+import android.net.Uri
 import android.os.StatFs
+import android.provider.DocumentsContract
 import android.text.format.Formatter
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -9,6 +11,7 @@ import dev.jdtech.jellyfin.models.UiText
 import dev.jdtech.jellyfin.settings.R
 import dev.jdtech.jellyfin.settings.domain.VideoQualities
 import dev.jdtech.jellyfin.settings.presentation.enums.DeviceType
+import dev.jdtech.jellyfin.settings.presentation.models.PreferenceAction
 import dev.jdtech.jellyfin.settings.presentation.models.PreferenceDynamicSelect
 import dev.jdtech.jellyfin.settings.presentation.models.PreferenceGroup
 import dev.jdtech.jellyfin.settings.presentation.models.PreferenceIntInput
@@ -33,8 +36,8 @@ class DownloadSettingsViewModel(
         tree: SettingsTree,
     ) : this(context, tree, Dispatchers.IO)
 
-    override val groups: List<PreferenceGroup> =
-        listOf(
+    override val groups: List<PreferenceGroup>
+        get() = listOf(
             PreferenceGroup(
                 preferences =
                     listOf(
@@ -61,6 +64,15 @@ class DownloadSettingsViewModel(
                             backendPreference = appPreferences.downloadStorageIndex,
                             dynamicOptions =
                                 emptyList(), // filled in on each load, see dynamicOptions()
+                        ),
+                        PreferenceAction(
+                            nameStringResource = R.string.ce_pref_download_export_location,
+                            descriptionStringRes =
+                                R.string.ce_pref_download_export_location_summary,
+                            descriptionText = formatExportLocation(currentExportLocation),
+                            iconDrawableId = R.drawable.ic_download,
+                            supportedDeviceTypes = listOf(DeviceType.PHONE),
+                            onClick = { send(SettingsEvent.PickExportLocation) },
                         ),
                         // CE (#1241): a quality for every download, so the dialog stops asking.
                         PreferenceIntSelect(
@@ -136,6 +148,23 @@ class DownloadSettingsViewModel(
                 }
             Pair(index.toString(), label)
         }
+    }
+
+    val currentExportLocation: String?
+        get() = appPreferences.getValue(appPreferences.downloadExportUri)
+
+    fun setExportLocation(uri: String?) {
+        appPreferences.setValue(appPreferences.downloadExportUri, uri)
+        loadPreferences()
+    }
+
+    private fun formatExportLocation(rawUri: String?): String? {
+        if (rawUri.isNullOrBlank()) return null
+        return runCatching {
+            val uri = Uri.parse(rawUri)
+            val docId = DocumentsContract.getTreeDocumentId(uri)
+            docId.substringAfter(':', docId).ifBlank { rawUri }
+        }.getOrDefault(rawUri)
     }
 
     override fun onAction(action: SettingsAction) {

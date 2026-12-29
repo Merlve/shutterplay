@@ -15,18 +15,25 @@ import dev.jdtech.jellyfin.presentation.theme.FindroidTheme
 import dev.jdtech.jellyfin.presentation.theme.spacings
 
 @Composable
-fun ItemCountBadge(unplayedItemCount: Int, modifier: Modifier = Modifier) {
+fun ItemCountBadge(
+    unplayedItemCount: Int,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+) {
     // #441: a screen reader says "5 unwatched", not a bare number.
     val description =
         pluralStringResource(CoreR.plurals.ce_unwatched_count, unplayedItemCount, unplayedItemCount)
     BaseBadge(
         modifier = modifier.clearAndSetSemantics { contentDescription = description },
         color = MaterialTheme.colorScheme.secondaryContainer,
+        compact = compact,
     ) {
         Text(
             text = unplayedItemCount.toString(),
             color = MaterialTheme.colorScheme.onSecondaryContainer,
-            style = MaterialTheme.typography.labelMedium,
+            style =
+                if (compact) MaterialTheme.typography.labelSmall
+                else MaterialTheme.typography.labelMedium,
             modifier =
                 Modifier.align(Alignment.Center)
                     .padding(horizontal = MaterialTheme.spacings.extraSmall),
