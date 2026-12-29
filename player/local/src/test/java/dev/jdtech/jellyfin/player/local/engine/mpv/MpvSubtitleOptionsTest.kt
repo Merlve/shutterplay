@@ -39,14 +39,14 @@ class MpvSubtitleOptionsTest {
     }
 
     @Test
-    fun `the default style is white text with a black outline in a translucent box`() {
+    fun `the default style is white text with a black outline and transparent background`() {
         val options = options()
 
         assertEquals("sans-serif", options["sub-font"])
         assertEquals("47", options["sub-font-size"])
         assertEquals("#FFFFFFFF", options["sub-color"])
-        assertEquals("background-box", options["sub-border-style"])
-        assertEquals("#80000000", options["sub-back-color"])
+        assertEquals("outline-and-shadow", options["sub-border-style"])
+        assertEquals("#00000000", options["sub-back-color"])
         assertEquals("#FF000000", options["sub-outline-color"])
         assertEquals("1.65", options["sub-outline-size"])
         assertEquals("0", options["sub-shadow-offset"])
@@ -83,7 +83,11 @@ class MpvSubtitleOptionsTest {
 
     @Test
     fun `a drop shadow gives way to the background box`() {
-        val options = options(edgeType = Constants.SubtitleStyle.EDGE_DROP_SHADOW)
+        val options =
+            options(
+                backgroundColor = "#80000000",
+                edgeType = Constants.SubtitleStyle.EDGE_DROP_SHADOW,
+            )
 
         assertEquals("#80000000", options["sub-back-color"])
         assertEquals("0", options["sub-shadow-offset"])
