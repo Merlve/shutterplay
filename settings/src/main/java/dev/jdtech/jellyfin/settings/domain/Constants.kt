@@ -37,7 +37,7 @@ object Constants {
     // maps edge / font keys to CaptionStyleCompat / Typeface constants.
     object SubtitleStyle {
         const val DEFAULT_FG_COLOR = "#FFFFFFFF"
-        const val DEFAULT_BG_COLOR = "#80000000" // 50% black
+        const val DEFAULT_BG_COLOR = "#00000000" // transparent
         const val DEFAULT_EDGE_COLOR = "#FF000000"
 
         // Edge types (mapped 1:1 onto CaptionStyleCompat.EDGE_TYPE_*).
