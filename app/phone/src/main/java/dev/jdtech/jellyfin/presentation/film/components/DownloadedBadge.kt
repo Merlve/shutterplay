@@ -19,13 +19,17 @@ import dev.jdtech.jellyfin.core.R as CoreR
 import dev.jdtech.jellyfin.presentation.theme.FindroidTheme
 
 @Composable
-fun DownloadedBadge(modifier: Modifier = Modifier) {
-    BaseBadge(modifier = modifier, color = MaterialTheme.colorScheme.primaryContainer) {
+fun DownloadedBadge(modifier: Modifier = Modifier, compact: Boolean = false) {
+    BaseBadge(
+        modifier = modifier,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        compact = compact,
+    ) {
         Icon(
             painter = painterResource(CoreR.drawable.ic_download),
             contentDescription = stringResource(CoreR.string.downloaded_indicator),
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(16.dp).align(Alignment.Center),
+            modifier = Modifier.size(if (compact) 12.dp else 16.dp).align(Alignment.Center),
         )
     }
 }
