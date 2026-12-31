@@ -54,7 +54,6 @@ import androidx.tv.material3.Text
 import dev.jdtech.jellyfin.BuildConfig
 import dev.jdtech.jellyfin.about.AboutInfo
 import dev.jdtech.jellyfin.about.AboutServer
-import dev.jdtech.jellyfin.about.BugReportLink
 import dev.jdtech.jellyfin.about.InstallSource
 import dev.jdtech.jellyfin.about.ReleaseChannel
 import dev.jdtech.jellyfin.about.ScreenSummary
@@ -64,7 +63,6 @@ import dev.jdtech.jellyfin.about.decodersText
 import dev.jdtech.jellyfin.about.hdrText
 import dev.jdtech.jellyfin.about.installSourceText
 import dev.jdtech.jellyfin.about.resolutionText
-import dev.jdtech.jellyfin.ce.ui.QrCode
 import dev.jdtech.jellyfin.ce.ui.TvSafeArea
 import dev.jdtech.jellyfin.ce.ui.focus.ephyraButtonBorder
 import dev.jdtech.jellyfin.core.R as CoreR
@@ -187,26 +185,6 @@ internal fun AboutScreenLayout(
                     style = MaterialTheme.typography.headlineMedium,
                     modifier = Modifier.padding(top = MaterialTheme.spacings.small),
                 )
-                Spacer(Modifier.weight(1f))
-                QrCode(
-                    text =
-                        BugReportLink.build(
-                            info = info,
-                            jellyfinVersion = state.server?.jellyfinVersion,
-                            isTv = true,
-                        ),
-                    size = 184.dp,
-                )
-                Text(
-                    text = stringResource(SettingsR.string.about_report_problem),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(top = MaterialTheme.spacings.small),
-                )
-                Text(
-                    text = stringResource(SettingsR.string.about_report_problem_summary),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
 
@@ -248,16 +226,10 @@ internal fun AboutScreenLayout(
                 modifier = Modifier.padding(bottom = FOCUSED_BUTTON_OVERHANG),
             ) {
                 Button(
-                    onClick = onLicensesClick,
-                    border = ephyraButtonBorder(),
-                    modifier = Modifier.focusRequester(firstButton).testTag(ABOUT_LICENSES_TAG),
-                ) {
-                    Text(stringResource(SettingsR.string.about_licenses))
-                }
-                OutlinedButton(
                     onClick = onDeviceProfileClick,
                     border = ephyraButtonBorder(),
-                    modifier = Modifier.testTag(ABOUT_DEVICE_PROFILE_TAG),
+                    modifier =
+                        Modifier.focusRequester(firstButton).testTag(ABOUT_DEVICE_PROFILE_TAG),
                 ) {
                     Text(stringResource(SettingsR.string.about_device_profile))
                 }

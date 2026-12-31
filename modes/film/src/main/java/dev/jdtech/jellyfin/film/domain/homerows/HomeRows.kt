@@ -28,7 +28,7 @@ fun homeRowKey(type: HomeRowType, libraryId: ItemId? = null): String =
 
 /** The switches Home had before #142. They set the layout of anyone who hasn't changed it yet. */
 data class LegacyHomeSwitches(
-    val suggestions: Boolean = false,
+    val suggestions: Boolean = true,
     val continueWatching: Boolean = true,
     val nextUp: Boolean = true,
     val latest: Boolean = true,

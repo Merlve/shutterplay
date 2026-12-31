@@ -67,7 +67,7 @@ class AboutScreenLayoutTest {
     fun theButtonsAreInsideTheSafeAreaWhenTheSectionsDoNotFit() = runComposeUiTest {
         setUp()
         val bottom = onRoot().getUnclippedBoundsInRoot().bottom - TvSafeArea.vertical
-        for (tag in listOf(ABOUT_LICENSES_TAG, ABOUT_DEVICE_PROFILE_TAG, ABOUT_SAVE_LOG_TAG)) {
+        for (tag in listOf(ABOUT_DEVICE_PROFILE_TAG, ABOUT_SAVE_LOG_TAG)) {
             val bounds = onNodeWithTag(tag).assertIsDisplayed().getUnclippedBoundsInRoot()
             assertTrue(bounds.bottom <= bottom, "$tag ends at ${bounds.bottom}, below $bottom")
             assertTrue(
@@ -75,9 +75,10 @@ class AboutScreenLayoutTest {
                 "$tag is ${bounds.bottom - bounds.top} high",
             )
         }
+        onNodeWithTag(ABOUT_LICENSES_TAG).assertDoesNotExist()
         // The sections end above the buttons instead of running over them.
         val info = onNodeWithTag(ABOUT_INFO_TAG).getUnclippedBoundsInRoot()
-        val buttons = onNodeWithTag(ABOUT_LICENSES_TAG).getUnclippedBoundsInRoot()
+        val buttons = onNodeWithTag(ABOUT_DEVICE_PROFILE_TAG).getUnclippedBoundsInRoot()
         assertTrue(
             info.bottom <= buttons.top,
             "sections end at ${info.bottom}, buttons at ${buttons.top}",
@@ -87,8 +88,6 @@ class AboutScreenLayoutTest {
     @Test
     fun rightReachesEveryButton() = runComposeUiTest {
         setUp()
-        onNodeWithTag(ABOUT_LICENSES_TAG).assertIsFocused()
-        onNodeWithTag(ABOUT_LICENSES_TAG).performKeyInput { pressKey(Key.DirectionRight) }
         onNodeWithTag(ABOUT_DEVICE_PROFILE_TAG).assertIsFocused()
         onNodeWithTag(ABOUT_DEVICE_PROFILE_TAG).performKeyInput { pressKey(Key.DirectionRight) }
         onNodeWithTag(ABOUT_SAVE_LOG_TAG).assertIsFocused()
@@ -101,7 +100,7 @@ class AboutScreenLayoutTest {
         val areaBottom = onNodeWithTag(ABOUT_INFO_TAG).getUnclippedBoundsInRoot().bottom
         assertTrue(last.getUnclippedBoundsInRoot().bottom > areaBottom, "the sections fit: no test")
 
-        onNodeWithTag(ABOUT_LICENSES_TAG).performKeyInput { pressKey(Key.DirectionUp) }
+        onNodeWithTag(ABOUT_DEVICE_PROFILE_TAG).performKeyInput { pressKey(Key.DirectionUp) }
         onNodeWithTag(ABOUT_INFO_TAG).assertIsFocused()
         repeat(12) {
             onNodeWithTag(ABOUT_INFO_TAG).performKeyInput { pressKey(Key.DirectionDown) }
@@ -109,7 +108,7 @@ class AboutScreenLayoutTest {
         }
         // Scrolled to the end, the last row is in view and Down has gone on to the buttons.
         assertTrue(last.getUnclippedBoundsInRoot().bottom <= areaBottom, "the last row is hidden")
-        onNodeWithTag(ABOUT_LICENSES_TAG).assertIsFocused()
+        onNodeWithTag(ABOUT_DEVICE_PROFILE_TAG).assertIsFocused()
     }
 
     // A lower screen, so that more than two steps are hidden.
@@ -117,7 +116,7 @@ class AboutScreenLayoutTest {
     @Config(sdk = [34], application = Application::class, qualifiers = "w960dp-h400dp")
     fun keysPressedDuringAScrollAllCount() = runComposeUiTest {
         setUp()
-        onNodeWithTag(ABOUT_LICENSES_TAG).performKeyInput { pressKey(Key.DirectionUp) }
+        onNodeWithTag(ABOUT_DEVICE_PROFILE_TAG).performKeyInput { pressKey(Key.DirectionUp) }
         waitForIdle()
         val row = onNodeWithText("10.11.2")
         val before = row.getUnclippedBoundsInRoot().top

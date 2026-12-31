@@ -15,7 +15,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -24,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
 import dev.jdtech.jellyfin.core.R
 import dev.jdtech.jellyfin.presentation.theme.FindroidTheme
@@ -33,15 +31,11 @@ import dev.jdtech.jellyfin.setup.presentation.welcome.WelcomeAction
 
 @Composable
 fun WelcomeScreen(onContinueClick: () -> Unit) {
-    val uriHandler = LocalUriHandler.current
-
     WelcomeScreenLayout(
         onAction = { action ->
             when (action) {
                 is WelcomeAction.OnContinueClick -> onContinueClick()
-                is WelcomeAction.OnLearnMoreClick -> {
-                    uriHandler.openUri("https://jellyfin.org/")
-                }
+                is WelcomeAction.OnLearnMoreClick -> Unit
             }
         },
     )
@@ -86,13 +80,6 @@ private fun WelcomeScreenLayout(onAction: (WelcomeAction) -> Unit) {
                 textAlign = TextAlign.Center,
             )
             Spacer(modifier = Modifier.height(MaterialTheme.spacings.large))
-            OutlinedButton(onClick = { onAction(WelcomeAction.OnLearnMoreClick) }) {
-                Text(
-                    text =
-                        stringResource(dev.jdtech.jellyfin.setup.R.string.welcome_btn_learn_more),
-                )
-            }
-            Spacer(modifier = Modifier.height(MaterialTheme.spacings.medium))
             Button(
                 onClick = { onAction(WelcomeAction.OnContinueClick) },
                 modifier = Modifier.focusRequester(focusRequester),

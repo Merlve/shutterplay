@@ -23,7 +23,7 @@ import androidx.tv.material3.MaterialTheme
 import com.mikepenz.aboutlibraries.Libs
 import com.mikepenz.aboutlibraries.util.withJson
 import dev.jdtech.jellyfin.R
-import dev.jdtech.jellyfin.ce.presentation.settings.about.ABOUT_LICENSES_TAG
+import dev.jdtech.jellyfin.ce.presentation.settings.about.ABOUT_DEVICE_PROFILE_TAG
 import dev.jdtech.jellyfin.ce.presentation.settings.about.AboutScreenLayout
 import dev.jdtech.jellyfin.ce.presentation.settings.about.LICENSE_TEXT_TAG
 import dev.jdtech.jellyfin.ce.presentation.settings.about.LicenseScreen
@@ -144,12 +144,12 @@ class FocusRingTest {
             }
         }
         waitForIdle()
-        onNodeWithTag(ABOUT_LICENSES_TAG).assertIsFocused()
+        onNodeWithTag(ABOUT_DEVICE_PROFILE_TAG).assertIsFocused()
 
-        val button = bounds(ABOUT_LICENSES_TAG)
+        val button = bounds(ABOUT_DEVICE_PROFILE_TAG)
         val pixels = onRoot().captureToImage().toPixelMap()
         val ring = pixels.count(button.inflate(12f), ::isRing)
-        assertTrue(ring > 100, message = "$ring ring-coloured pixels around Open-source licenses")
+        assertTrue(ring > 100, message = "$ring ring-coloured pixels around Device profile")
 
         // Below the safe area, under the button: only the page's background.
         val background = pixels[pixels.width - 1, pixels.height - 1]

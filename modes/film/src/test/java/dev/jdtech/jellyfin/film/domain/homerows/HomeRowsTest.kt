@@ -45,10 +45,7 @@ class HomeRowsTest {
             ),
             keys(rows),
         )
-        assertEquals(
-            listOf("continue_watching", "next_up", "latest:$movies", "latest:$shows"),
-            visibleKeys(rows),
-        )
+        assertEquals(keys(rows), visibleKeys(rows))
     }
 
     @Test

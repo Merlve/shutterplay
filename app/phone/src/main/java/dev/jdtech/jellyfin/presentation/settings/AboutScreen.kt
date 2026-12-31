@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,8 +26,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -43,7 +40,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -54,7 +50,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.jdtech.jellyfin.BuildConfig
 import dev.jdtech.jellyfin.about.AboutInfo
 import dev.jdtech.jellyfin.about.AboutServer
-import dev.jdtech.jellyfin.about.BugReportLink
 import dev.jdtech.jellyfin.about.InstallSource
 import dev.jdtech.jellyfin.about.ReleaseChannel
 import dev.jdtech.jellyfin.about.ScreenSummary
@@ -76,8 +71,6 @@ import dev.jdtech.jellyfin.viewmodels.AboutViewModel
 import dev.jdtech.jellyfin.viewmodels.ExportTarget
 import dev.jdtech.jellyfin.viewmodels.LogTarget
 import timber.log.Timber
-
-private const val REPOSITORY_URL = "https://github.com/midasvo/ephyra"
 
 @Composable
 fun AboutScreen(
@@ -138,7 +131,6 @@ fun AboutScreen(
     AboutScreenLayout(
         state = state,
         navigateBack = navigateBack,
-        onLicensesClick = navigateToLicenses,
         onShareDeviceProfile = {
             viewModel.onAction(
                 AboutAction.OnExportDeviceProfile(
@@ -187,23 +179,12 @@ fun AboutScreen(
 private fun AboutScreenLayout(
     state: AboutState,
     navigateBack: () -> Unit,
-    onLicensesClick: () -> Unit,
     onShareDeviceProfile: () -> Unit,
     onCopyDeviceProfile: () -> Unit,
     onSharePlaybackLog: () -> Unit,
     onCopyPlaybackLog: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val uriHandler = LocalUriHandler.current
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-
-    fun openUri(uri: String) {
-        try {
-            uriHandler.openUri(uri)
-        } catch (e: IllegalArgumentException) {
-            Toast.makeText(context, e.localizedMessage, Toast.LENGTH_SHORT).show()
-        }
-    }
 
     Scaffold(
         modifier =
@@ -243,40 +224,6 @@ private fun AboutScreenLayout(
                     item { AppGroup(info) }
                     state.server?.let { server -> item { ServerGroup(server) } }
                     item { DeviceGroup(info) }
-                }
-                item {
-                    AboutCard {
-                        state.info?.let { info ->
-                            LinkItem(
-                                icon = CoreR.drawable.ic_alert_circle,
-                                title = stringResource(SettingsR.string.about_report_problem),
-                                summary =
-                                    stringResource(
-                                        SettingsR.string.about_report_problem_summary_phone,
-                                    ),
-                                onClick = {
-                                    openUri(
-                                        BugReportLink.build(
-                                            info = info,
-                                            jellyfinVersion = state.server?.jellyfinVersion,
-                                            isTv = false,
-                                        ),
-                                    )
-                                },
-                            )
-                        }
-                        LinkItem(
-                            icon = CoreR.drawable.ic_github,
-                            title = stringResource(SettingsR.string.about_source_code),
-                            summary = REPOSITORY_URL.removePrefix("https://"),
-                            onClick = { openUri(REPOSITORY_URL) },
-                        )
-                        LinkItem(
-                            icon = CoreR.drawable.ic_list,
-                            title = stringResource(SettingsR.string.about_licenses),
-                            onClick = onLicensesClick,
-                        )
-                    }
                 }
                 item {
                     DeviceProfileCard(
@@ -446,18 +393,6 @@ private fun InfoRow(label: String, value: String) {
 }
 
 @Composable
-private fun LinkItem(icon: Int, title: String, summary: String? = null, onClick: () -> Unit) {
-    ListItem(
-        headlineContent = { Text(title) },
-        supportingContent = summary?.let { { Text(it) } },
-        leadingContent = { Icon(painter = painterResource(icon), contentDescription = null) },
-        colors =
-            ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-    )
-}
-
-@Composable
 private fun DeviceProfileCard(isExporting: Boolean, onShare: () -> Unit, onCopy: () -> Unit) {
     AboutCard {
         Column(modifier = Modifier.padding(MaterialTheme.spacings.medium)) {
@@ -582,7 +517,6 @@ private fun AboutScreenLayoutPreview() {
                         ),
                 ),
             navigateBack = {},
-            onLicensesClick = {},
             onShareDeviceProfile = {},
             onCopyDeviceProfile = {},
             onSharePlaybackLog = {},

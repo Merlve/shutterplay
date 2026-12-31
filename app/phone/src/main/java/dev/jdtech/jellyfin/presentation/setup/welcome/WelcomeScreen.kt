@@ -12,7 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -21,7 +20,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -35,15 +33,11 @@ import dev.jdtech.jellyfin.setup.presentation.welcome.WelcomeAction
 
 @Composable
 fun WelcomeScreen(onContinueClick: () -> Unit) {
-    val uriHandler = LocalUriHandler.current
-
     WelcomeScreenLayout(
         onAction = { action ->
             when (action) {
                 is WelcomeAction.OnContinueClick -> onContinueClick()
-                is WelcomeAction.OnLearnMoreClick -> {
-                    uriHandler.openUri("https://jellyfin.org/")
-                }
+                is WelcomeAction.OnLearnMoreClick -> Unit
             }
         },
     )
@@ -91,13 +85,6 @@ private fun WelcomeScreenLayout(onAction: (WelcomeAction) -> Unit) {
             )
             Spacer(modifier = Modifier.height(32.dp))
             Column(modifier = Modifier.widthIn(max = 480.dp)) {
-                OutlinedButton(
-                    onClick = { onAction(WelcomeAction.OnLearnMoreClick) },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(text = stringResource(SetupR.string.welcome_btn_learn_more))
-                }
-                Spacer(modifier = Modifier.height(4.dp))
                 Button(
                     onClick = { onAction(WelcomeAction.OnContinueClick) },
                     modifier = Modifier.fillMaxWidth(),
