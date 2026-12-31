@@ -27,6 +27,8 @@ import dev.jdtech.jellyfin.application.server.port.StoredServers
 import dev.jdtech.jellyfin.application.server.port.StoredUsers
 import dev.jdtech.jellyfin.application.userdata.port.PendingUserDataStore
 import dev.jdtech.jellyfin.data.files.DownloadedFilesOnDisk
+import dev.jdtech.jellyfin.database.MIGRATION_25_27
+import dev.jdtech.jellyfin.database.MIGRATION_26_27
 import dev.jdtech.jellyfin.database.MIGRATION_6_7
 import dev.jdtech.jellyfin.database.RoomDownloadStore
 import dev.jdtech.jellyfin.database.RoomPendingUserDataStore
@@ -48,7 +50,7 @@ object DatabaseModule {
     fun provideServerDatabase(@ApplicationContext app: Context): ServerDatabase =
         Room.databaseBuilder(app.applicationContext, ServerDatabase::class.java, "servers")
             .setDriver(AndroidSQLiteDriver())
-            .addMigrations(MIGRATION_6_7)
+            .addMigrations(MIGRATION_6_7, MIGRATION_25_27, MIGRATION_26_27)
             // Version 1 predates the supported migrations. Newer databases must stay intact.
             .fallbackToDestructiveMigrationFrom(dropAllTables = true, 1)
             .build()

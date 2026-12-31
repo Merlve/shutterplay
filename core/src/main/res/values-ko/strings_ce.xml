@@ -144,4 +144,8 @@
     <string name="ce_home_videos_label">홈 비디오</string>
     <string name="ce_videos_label">동영상</string>
     <string name="ce_database_open_error">ShutterPlay에서 저장된 데이터를 열 수 없습니다. 이전 버전을 설치했다면 ShutterPlay를 업데이트하세요.</string>
+    <string name="ce_download_option_file">서버에 있는 파일</string>
+    <string name="ce_download_option_converted">%1$s에서 변환</string>
+    <string name="ce_download_option_converted_single">서버에서 변환</string>
+    <string name="ce_download_option_first_episode">크기는 첫 번째 에피소드 기준입니다. 나머지 에피소드도 같은 버전을 받습니다.</string>
 </resources>

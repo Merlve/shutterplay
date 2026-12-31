@@ -148,4 +148,8 @@
     <string name="ce_home_videos_label">Heimevideoar</string>
     <string name="ce_videos_label">Videoar</string>
     <string name="ce_database_open_error">ShutterPlay kunne ikkje opne dei lagra dataa dine. Om du installerte ein eldre versjon, må du oppdatere ShutterPlay.</string>
+    <string name="ce_download_option_file">Fil på tenaren</string>
+    <string name="ce_download_option_converted">Konvertert frå %1$s</string>
+    <string name="ce_download_option_converted_single">Konvertert av tenaren</string>
+    <string name="ce_download_option_first_episode">Storleikane gjeld første episode. Dei andre episodane tek same versjon.</string>
 </resources>

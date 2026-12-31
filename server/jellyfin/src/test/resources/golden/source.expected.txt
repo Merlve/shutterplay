@@ -224,6 +224,7 @@ ItemSource(
   defaultSubtitleStreamIndex = 0
   transcodeBitrate = null
   originalFilename = "Tracks Movie (2022).mkv"
+  runtimeTicks = 1200230000
 )
 
 == direct, includePath = true
@@ -452,6 +453,7 @@ ItemSource(
   defaultSubtitleStreamIndex = 0
   transcodeBitrate = null
   originalFilename = "Tracks Movie (2022).mkv"
+  runtimeTicks = 1200230000
 )
 
 == transcode, includePath = false
@@ -680,6 +682,7 @@ ItemSource(
   defaultSubtitleStreamIndex = 0
   transcodeBitrate = 300000
   originalFilename = "Tracks Movie (2022).mkv"
+  runtimeTicks = 1200230000
 )
 
 == transcode, includePath = true
@@ -908,4 +911,5 @@ ItemSource(
   defaultSubtitleStreamIndex = 0
   transcodeBitrate = 300000
   originalFilename = "Tracks Movie (2022).mkv"
+  runtimeTicks = 1200230000
 )

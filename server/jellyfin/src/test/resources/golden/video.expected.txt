@@ -73,6 +73,7 @@ Movie(
         defaultSubtitleStreamIndex = null
         transcodeBitrate = null
         originalFilename = "Beach.mkv"
+        runtimeTicks = 300230000
       )
   ]
   played = false

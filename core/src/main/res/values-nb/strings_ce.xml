@@ -148,4 +148,8 @@
     <string name="ce_home_videos_label">Hjemmevideoer</string>
     <string name="ce_videos_label">Videoer</string>
     <string name="ce_database_open_error">ShutterPlay kunne ikke åpne de lagrede dataene dine. Hvis du har installert en eldre versjon, må du oppdatere ShutterPlay.</string>
+    <string name="ce_download_option_file">Fil på serveren</string>
+    <string name="ce_download_option_converted">Konvertert fra %1$s</string>
+    <string name="ce_download_option_converted_single">Konvertert av serveren</string>
+    <string name="ce_download_option_first_episode">Størrelsene gjelder første episode. De andre episodene tar samme versjon.</string>
 </resources>

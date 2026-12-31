@@ -42,7 +42,7 @@ import dev.jdtech.jellyfin.models.UserEntity
             PendingDownloadDto::class,
             SeriesTrackPreferenceDto::class,
         ],
-    version = 26,
+    version = 27,
     autoMigrations =
         [
             AutoMigration(from = 2, to = 3),
@@ -71,7 +71,6 @@ import dev.jdtech.jellyfin.models.UserEntity
             AutoMigration(from = 23, to = 24),
             // CE (#1167): the order of a server's addresses and its automatic switch.
             AutoMigration(from = 24, to = 25, spec = ServerDatabase.AddressOrderMigration::class),
-            AutoMigration(from = 25, to = 26),
         ],
 )
 @ColumnTypeConverters(Converters::class)
@@ -130,5 +129,64 @@ val MIGRATION_6_7 =
             connection.execSQL(
                 "CREATE TABLE segments (`itemId` TEXT NOT NULL, `type` TEXT NOT NULL, `startTicks` INTEGER NOT NULL, `endTicks` INTEGER NOT NULL, PRIMARY KEY(`itemId`, `type`), FOREIGN KEY(`itemId`) REFERENCES `episodes`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
             )
+        }
+    }
+
+/**
+ * Migrates from schema 25 (ShutterPlay v3.1.0 and earlier) directly to schema 27, adding both
+ * ShutterPlay's `sources.originalFilename` column and upstream's #1294 download-version columns.
+ */
+val MIGRATION_25_27 =
+    object : Migration(startVersion = 25, endVersion = 27) {
+        override suspend fun migrate(connection: SQLiteConnection) {
+            migrateTo27(connection)
+        }
+    }
+
+/**
+ * Migrates from schema 26 to schema 27 idempotently. ShutterPlay v3.2.0 shipped schema 26 with
+ * `sources.originalFilename` (without `pending_downloads.sourceId`), whereas upstream v2.12.0
+ * shipped schema 26 with `pending_downloads.sourceId` (without `sources.originalFilename`).
+ * Inspecting existing columns ensures both upgrade cleanly while preserving all downloads.
+ */
+val MIGRATION_26_27 =
+    object : Migration(startVersion = 26, endVersion = 27) {
+        override suspend fun migrate(connection: SQLiteConnection) {
+            migrateTo27(connection)
+        }
+    }
+
+private fun migrateTo27(connection: SQLiteConnection) {
+    val pendingColumns = tableColumns(connection, "pending_downloads")
+    if ("sourceId" !in pendingColumns) {
+        connection.execSQL(
+            "ALTER TABLE `pending_downloads` ADD COLUMN `sourceId` TEXT DEFAULT NULL",
+        )
+    }
+
+    val sourceColumns = tableColumns(connection, "sources")
+    val columnsToAdd =
+        listOf(
+            "originalFilename" to "TEXT DEFAULT NULL",
+            "videoHeight" to "INTEGER DEFAULT NULL",
+            "bitrate" to "INTEGER DEFAULT NULL",
+            "transcoded" to "INTEGER DEFAULT NULL",
+            "likeName" to "TEXT DEFAULT NULL",
+            "likeHeight" to "INTEGER DEFAULT NULL",
+            "likeBitrate" to "INTEGER DEFAULT NULL",
+        )
+    for ((name, definition) in columnsToAdd) {
+        if (name !in sourceColumns) {
+            connection.execSQL("ALTER TABLE `sources` ADD COLUMN `$name` $definition")
+        }
+    }
+}
+
+private fun tableColumns(connection: SQLiteConnection, table: String): Set<String> =
+    connection.prepare("PRAGMA table_info(`$table`)").use { statement ->
+        buildSet {
+            while (statement.step()) {
+                add(statement.getText(1))
+            }
         }
     }

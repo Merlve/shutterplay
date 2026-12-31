@@ -156,4 +156,8 @@
     <string name="ce_home_videos_label">Domači videoposnetki</string>
     <string name="ce_videos_label">Videoposnetki</string>
     <string name="ce_database_open_error">ShutterPlay ni mogla odpreti shranjenih podatkov. Če ste namestili starejšo različico, posodobite aplikacijo ShutterPlay.</string>
+    <string name="ce_download_option_file">Datoteka na strežniku</string>
+    <string name="ce_download_option_converted">Pretvorjeno iz %1$s</string>
+    <string name="ce_download_option_converted_single">Pretvoril strežnik</string>
+    <string name="ce_download_option_first_episode">Velikosti veljajo za prvo epizodo. Druge epizode vzamejo isto različico.</string>
 </resources>

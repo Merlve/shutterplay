@@ -23,12 +23,15 @@ import dev.jdtech.jellyfin.application.downloads.port.QueuedDownloads
 import dev.jdtech.jellyfin.application.downloads.port.StoredMediaStream
 import dev.jdtech.jellyfin.application.downloads.port.StoredPendingDownload
 import dev.jdtech.jellyfin.application.downloads.port.StoredSource
+import dev.jdtech.jellyfin.application.downloads.service.earlierVersionFor
+import dev.jdtech.jellyfin.application.downloads.service.isAskedAgain
 import dev.jdtech.jellyfin.application.playback.port.PlaybackMedia
 import dev.jdtech.jellyfin.application.server.port.CurrentAccount
 import dev.jdtech.jellyfin.application.server.port.CurrentServerId
 import dev.jdtech.jellyfin.domain.catalog.model.Episode
 import dev.jdtech.jellyfin.domain.catalog.model.Item
 import dev.jdtech.jellyfin.domain.catalog.model.ItemSource
+import dev.jdtech.jellyfin.domain.catalog.model.ItemSourceType
 import dev.jdtech.jellyfin.domain.catalog.model.ItemTrickplayInfo
 import dev.jdtech.jellyfin.domain.catalog.model.Movie
 import dev.jdtech.jellyfin.domain.catalog.model.Playable
@@ -51,6 +54,7 @@ import dev.jdtech.jellyfin.domain.downloads.rule.afterSourceRename
 import dev.jdtech.jellyfin.domain.downloads.rule.afterSourceRowWrite
 import dev.jdtech.jellyfin.domain.downloads.rule.afterTrackRename
 import dev.jdtech.jellyfin.domain.downloads.rule.buildDownloadPath
+import dev.jdtech.jellyfin.domain.downloads.rule.downloadSource
 import dev.jdtech.jellyfin.domain.downloads.rule.estimateCappedDownloadSize
 import dev.jdtech.jellyfin.domain.downloads.rule.guessExtension
 import dev.jdtech.jellyfin.domain.downloads.rule.isGoneFinishedSource
@@ -65,6 +69,7 @@ import dev.jdtech.jellyfin.domain.downloads.rule.sweepActiveSource
 import dev.jdtech.jellyfin.domain.downloads.rule.trackFinalize
 import dev.jdtech.jellyfin.domain.downloads.rule.transferPercent
 import dev.jdtech.jellyfin.domain.downloads.rule.trickplaySheetCount
+import dev.jdtech.jellyfin.domain.downloads.rule.versionLike
 import dev.jdtech.jellyfin.utils.download.MediaDownloadEngine
 import dev.jdtech.jellyfin.work.ImagesDownloaderWorker
 import java.io.File
@@ -143,16 +148,13 @@ class DownloaderImpl(
      */
     private val idCounter = AtomicLong(System.currentTimeMillis())
 
-    // TODO: We should probably move most (if not all) code to a worker.
-    //  At this moment it is possible that some things are not downloaded due to the user leaving
-    //  the current screen
     override suspend fun downloadItem(
         item: Item,
-        sourceId: MediaSourceId,
         storageIndex: Int,
         maxBitrate: Int?,
         smartQueued: Boolean,
         resumeDownloadId: Long?,
+        sourceId: MediaSourceId?,
     ): DownloadStart = coroutineScope {
         val transcodeDolbyVision = settings.downloadTranscodeDolbyVision
         val allowMetered = settings.downloadOverMobileData
@@ -165,39 +167,47 @@ class DownloaderImpl(
         // Match the first in-progress .download source row for this item, regardless of
         // the requested sourceId. The queue dedups by item.id so there is at most one
         // active source per item; constraining on sourceId here would miss the resume for
-        // multi-source items (the 2-arg overload derives sourceId from the server's first
-        // source, which may differ from the one originally downloaded) and would start a
-        // duplicate fresh download. CE (#718): only this server's partial file; another
-        // server's copy of the item gives way in the fresh branch.
-        val existingSource =
+        // multi-source items (a caller that names none gets the rule's pick, which may
+        // differ from the one originally downloaded) and would start a duplicate fresh
+        // download. CE (#718): only this server's partial file; another server's copy of the item
+        // gives way in the fresh branch. #1304: a request that names another version, or has
+        // another cap, is another download: the partial goes and it starts fresh.
+        val partial =
             try {
                 partialSourceOfServer(item, serverId, resumeDownloadId)
             } catch (e: Exception) {
                 Timber.w(e, "Failed to query existing source for resume check")
                 null
             }
+        // A start that names the partial's own id is a recovery, whatever cap it carries.
+        val existingSource = partial?.takeIf {
+            it.downloadId == resumeDownloadId || it.isAskedAgain(sourceId, maxBitrate)
+        }
+        if (existingSource == null) partial?.downloadId?.let { cancelDownload(item, it) }
 
         val existingDownloadId = existingSource?.downloadId
         if (existingSource != null && existingDownloadId != null) {
             return@coroutineScope try {
                 // Re-resolve the URL from the server (not persisted). Prefer the existing
-                // row's own source id so we resume the same source that was started; fall
-                // back to the first available source if it is no longer offered.
+                // row's own source id so we resume the same source that was started. #1304:
+                // when the server no longer has it, the partial can never be finished: it goes.
                 // The quality cap comes from the row, NOT the caller: the partial on
                 // disk was written at the row's quality, and mixing URL kinds would
                 // append mismatched bytes.
+                // The answer also holds the downloads on the device, this partial among them.
+                val cap = existingSource.downloadMaxBitrate
                 val sources =
-                    media.getMediaSources(
-                        item.id,
-                        true,
-                        transcodeDolbyVision,
-                        existingSource.downloadMaxBitrate,
-                    )
+                    media.getMediaSources(item.id, true, transcodeDolbyVision, cap).filter {
+                        it.type == ItemSourceType.REMOTE
+                    }
                 val source =
                     sources.firstOrNull { it.id == existingSource.id }
-                        ?: sources.firstOrNull()
-                        ?: throw IllegalStateException(
-                            "No media sources for ${item.name} on resume",
+                        ?: return@coroutineScope DownloadStart.Failed(
+                            if (sources.isEmpty()) DownloadFailure.NoSources
+                            else
+                                DownloadFailure.VersionGone.also {
+                                    cancelDownload(item, existingDownloadId)
+                                },
                         )
                 engine.start(
                     MediaDownloadEngine.Request(
@@ -218,7 +228,7 @@ class DownloaderImpl(
                     item = item,
                     useCallerTrickplay = false,
                 )
-                DownloadStart.Started(existingDownloadId)
+                DownloadStart.Started(existingDownloadId, source.transcoded)
             } catch (e: Exception) {
                 // On ANY exception in the RESUME branch: do NOT delete the item.
                 // Keep the partial so the next attempt can resume from where it left off.
@@ -231,12 +241,26 @@ class DownloaderImpl(
         // Track the minted id so we can cancel the engine task if anything after start() throws
         // (e.g. DB insert fails). Without this the engine task would keep running with no
         // DB row, writing to disk and consuming bandwidth indefinitely.
+        val sources =
+            try {
+                media.getMediaSources(item.id, true, transcodeDolbyVision, maxBitrate)
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to resolve media sources for ${item.name}")
+                return@coroutineScope DownloadStart.Failed(DownloadFailure.StartError(e))
+            }
+        // CE (#1294): the version asked for, or the rule's pick when none was named.
+        // An episode that names none repeats the series' nearest earlier download (decision 4).
+        val like =
+            if (sourceId == null) downloadSources.earlierVersionFor(item, serverId, maxBitrate)
+            else null
+        val source =
+            downloadSource(sources, capped = maxBitrate != null, named = sourceId, like = like)
+                ?: return@coroutineScope DownloadStart.Failed(
+                    if (sourceId != null) DownloadFailure.VersionGone
+                    else DownloadFailure.NoSources,
+                )
         var mintedDownloadId: Long? = null
         try {
-            val source =
-                media.getMediaSources(item.id, true, transcodeDolbyVision, maxBitrate).first {
-                    it.id == sourceId
-                }
             val segments = media.getServerSegments(item.id)
             // CE (#718): what the rows below need from the server, asked before another server's
             // copy gives way, so a server that stops answering here leaves that copy alone.
@@ -268,9 +292,10 @@ class DownloaderImpl(
             // source.size is always the original file size, even when a quality cap
             // makes the server transcode to a smaller file — estimate the capped
             // download's size from the bitrate cap instead of flagging false positives.
+            // #1294: from the version's own runtime, as the dialog did (another cut differs).
             val expectedSize =
                 if (source.transcoded && maxBitrate != null) {
-                    estimateCappedDownloadSize(item.runtimeTicks, maxBitrate)
+                    estimateCappedDownloadSize(source.runtimeTicks ?: item.runtimeTicks, maxBitrate)
                 } else {
                     source.size
                 }
@@ -329,6 +354,9 @@ class DownloaderImpl(
                 downloadId = downloadId,
                 downloadMaxBitrate = maxBitrate,
                 smartQueued = smartQueued,
+                // Only a comparison that found this version is handed down: one that matched
+                // nothing would be handed down for ever, and the series would never settle.
+                like = like?.takeIf { versionLike(sources, it)?.id == source.id },
             )
             // Progress from an earlier download of this item that has not reached the server yet
             // is newer than what the server sent with the item: keep it.
@@ -344,10 +372,10 @@ class DownloaderImpl(
                 allowRoaming,
             )
 
-            ensureTrickplayData(item.id, sourceId, item)
+            ensureTrickplayData(item.id, source.id, item)
 
             startImagesDownloader(item)
-            return@coroutineScope DownloadStart.Started(downloadId)
+            return@coroutineScope DownloadStart.Started(downloadId, source.transcoded)
         } catch (e: Exception) {
             // Cancel the engine task first — deleteItem() only removes rows/files via the
             // source DB row, which may not have been inserted yet.
@@ -362,8 +390,7 @@ class DownloaderImpl(
                 // CE (#718): a download that failed before another server's copy gave way has
                 // nothing of its own in Room; deleting by the item's id would take that copy.
                 if (!isStoredForAnotherServer(item, serverId)) {
-                    val source = media.getMediaSources(item.id).first { it.id == sourceId }
-                    deleteItem(item, source)
+                    deleteItem(item, media.getMediaSources(item.id).first { it.id == source.id })
                 }
             } catch (e: Exception) {
                 Timber.e(e, "Failed to clean up failed download")
@@ -371,37 +398,6 @@ class DownloaderImpl(
             Timber.e(e)
             return@coroutineScope DownloadStart.Failed(DownloadFailure.StartError(e))
         }
-    }
-
-    override suspend fun downloadItem(
-        item: Item,
-        storageIndex: Int,
-        maxBitrate: Int?,
-        smartQueued: Boolean,
-        resumeDownloadId: Long?,
-    ): DownloadStart {
-        val sources =
-            try {
-                media.getMediaSources(
-                    item.id,
-                    includePath = true,
-                    transcodeDolbyVision = settings.downloadTranscodeDolbyVision,
-                    maxBitrate = maxBitrate,
-                )
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to resolve media sources for ${item.name}")
-                return DownloadStart.Failed(DownloadFailure.StartError(e))
-            }
-        val sourceId =
-            sources.firstOrNull()?.id ?: return DownloadStart.Failed(DownloadFailure.NoSources)
-        return downloadItem(
-            item = item,
-            sourceId = sourceId,
-            storageIndex = storageIndex,
-            maxBitrate = maxBitrate,
-            smartQueued = smartQueued,
-            resumeDownloadId = resumeDownloadId,
-        )
     }
 
     override suspend fun cancelDownload(item: Item, downloadId: Long) {
@@ -868,6 +864,7 @@ class DownloaderImpl(
                     savedAt = System.currentTimeMillis(),
                     maxBitrate = pending.maxBitrate,
                     smartQueued = pending.smartQueued,
+                    sourceId = pending.sourceId,
                 ),
             )
         }
@@ -907,6 +904,7 @@ class DownloaderImpl(
                                 row.addedAt,
                                 row.maxBitrate,
                                 row.smartQueued,
+                                row.sourceId,
                             ),
                         )
                     row.savedAt < cutoff -> {

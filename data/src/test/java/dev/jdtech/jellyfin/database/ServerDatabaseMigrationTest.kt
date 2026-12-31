@@ -85,6 +85,53 @@ class ServerDatabaseMigrationTest {
 
     @Test fun `schema 20 migrates with its data`() = migratesWithData(20)
 
+    /** #1294: the last schema before a source row says what version it took. */
+    @Test fun `schema 26 migrates with its data`() = migratesWithData(26)
+
+    @Test
+    fun `shutterplay schema 26 migrates with downloads and originalFilename`() = runBlocking {
+        helper.createDatabase(25).apply {
+            insertRows(25)
+            execSQL("ALTER TABLE `sources` ADD COLUMN `originalFilename` TEXT DEFAULT NULL")
+            execSQL("UPDATE sources SET originalFilename = 'Inception (2010).mkv' WHERE id = 'source'")
+            execSQL("PRAGMA user_version = 26")
+            close()
+        }
+
+        helper.runMigrationsAndValidate(latest, MIGRATIONS).apply {
+            assertRowsSurvived(25)
+            close()
+        }
+
+        val database =
+            Room.databaseBuilder(context, ServerDatabase::class.java, dbFile.path)
+                .setDriver(AndroidSQLiteDriver())
+                .addMigrations(*MIGRATIONS.toTypedArray())
+                .build()
+        try {
+            val dao = database.getServerDatabaseDao()
+            val source = dao.getSources(MOVIE.toItemId()).single()
+            assertEquals(PATH, source.path)
+            assertEquals("Inception (2010).mkv", source.originalFilename)
+            assertEquals(
+                List<Any?>(6) { null },
+                listOf(
+                    source.videoHeight,
+                    source.bitrate,
+                    source.transcoded,
+                    source.likeName,
+                    source.likeHeight,
+                    source.likeBitrate,
+                ),
+            )
+            val pending = dao.getPendingDownloads().single()
+            assertEquals(EPISODE.toItemId(), pending.itemId)
+            assertNull(pending.sourceId)
+        } finally {
+            database.close()
+        }
+    }
+
     @Test
     fun `an older build leaves a newer database intact`() = runBlocking {
         val file = context.getDatabasePath("servers")
@@ -168,6 +215,8 @@ class ServerDatabaseMigrationTest {
                         SERVER_TYPE_COLUMN -
                         MOVIE_KIND_COLUMN -
                         PENDING_SAVED_AT_COLUMN -
+                        PENDING_SOURCE_COLUMN -
+                        SOURCE_VERSION_COLUMNS -
                         ORIGINAL_LANGUAGE_COLUMNS -
                         ADDRESS_ORDER_COLUMNS -
                         ORIGINAL_FILENAME_COLUMN,
@@ -201,6 +250,8 @@ class ServerDatabaseMigrationTest {
                     after -
                         MOVIE_KIND_COLUMN -
                         PENDING_SAVED_AT_COLUMN -
+                        PENDING_SOURCE_COLUMN -
+                        SOURCE_VERSION_COLUMNS -
                         ORIGINAL_LANGUAGE_COLUMNS -
                         ADDRESS_ORDER_COLUMNS -
                         ORIGINAL_FILENAME_COLUMN,
@@ -248,7 +299,15 @@ class ServerDatabaseMigrationTest {
             assertEquals(listOf(migrated), store.pendingDownloads())
 
             val resaved = migrated.copy(savedAt = 3_000L)
-            val later = StoredPendingDownload(NEW_ITEM.toItemId(), "EPISODE", 2_000L, 2_000L)
+            // #1294: a version named for a download comes back from the row as it was saved.
+            val later =
+                StoredPendingDownload(
+                    NEW_ITEM.toItemId(),
+                    "EPISODE",
+                    2_000L,
+                    2_000L,
+                    sourceId = "1080p".toMediaSourceId(),
+                )
             store.insertPendingDownload(later)
             store.insertPendingDownload(resaved)
             assertEquals(listOf(resaved, later), store.pendingDownloads())
@@ -653,7 +712,20 @@ class ServerDatabaseMigrationTest {
             assertEquals(TOKEN, dao.getServerCurrentUser(SERVER.toServerId())!!.accessToken)
             assertEquals(ADDRESS, dao.getServerCurrentAddress(SERVER.toServerId())!!.address)
             assertEquals("Movie", dao.getMovie(MOVIE.toItemId()).name)
-            assertEquals(PATH, dao.getSources(MOVIE.toItemId()).single().path)
+            val source = dao.getSources(MOVIE.toItemId()).single()
+            assertEquals(PATH, source.path)
+            // #1294: a download from before schema 27 does not say what version it took.
+            assertEquals(
+                List<Any?>(6) { null },
+                listOf(
+                    source.videoHeight,
+                    source.bitrate,
+                    source.transcoded,
+                    source.likeName,
+                    source.likeHeight,
+                    source.likeBitrate,
+                ),
+            )
             assertEquals(
                 POSITION,
                 dao.getUserData(MOVIE.toItemId(), USER.toUserId())!!.playbackPositionTicks,
@@ -871,7 +943,7 @@ class ServerDatabaseMigrationTest {
         const val SCHEMA_DIR = "dev.jdtech.jellyfin.database.ServerDatabase"
 
         /** The hand-written migrations `DatabaseModule` adds; the rest are auto-migrations. */
-        val MIGRATIONS = listOf(MIGRATION_6_7)
+        val MIGRATIONS = listOf(MIGRATION_6_7, MIGRATION_25_27, MIGRATION_26_27)
 
         const val SERVER = "server"
         const val ADDRESS = "https://jellyfin.example"
@@ -914,6 +986,18 @@ class ServerDatabaseMigrationTest {
         const val SERVER_TYPE_COLUMN = "servers column type TEXT 1 'jellyfin' 0"
         const val MOVIE_KIND_COLUMN = "movies column kind TEXT 1 'Movie' 0"
         const val PENDING_SAVED_AT_COLUMN = "pending_downloads column savedAt INTEGER 0 NULL 0"
+        // #1294: the version a pending download names.
+        const val PENDING_SOURCE_COLUMN = "pending_downloads column sourceId TEXT 0 NULL 0"
+        // #1294: what version a download took.
+        val SOURCE_VERSION_COLUMNS =
+            setOf(
+                "sources column videoHeight INTEGER 0 NULL 0",
+                "sources column bitrate INTEGER 0 NULL 0",
+                "sources column transcoded INTEGER 0 NULL 0",
+                "sources column likeName TEXT 0 NULL 0",
+                "sources column likeHeight INTEGER 0 NULL 0",
+                "sources column likeBitrate INTEGER 0 NULL 0",
+            )
         /** CE (#1215): the original language of downloaded movies, shows and episodes. */
         val ORIGINAL_LANGUAGE_COLUMNS =
             listOf("movies", "shows", "episodes").map {

@@ -73,6 +73,7 @@ Movie(
         defaultSubtitleStreamIndex = null
         transcodeBitrate = null
         originalFilename = "Inception (2010).mkv"
+        runtimeTicks = 1200230000
       )
   ]
   played = false

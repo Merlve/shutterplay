@@ -125,6 +125,7 @@ Movie(
         defaultSubtitleStreamIndex = null
         transcodeBitrate = null
         originalFilename = "The Test Movie.mkv"
+        runtimeTicks = 72000000000
       )
     - ItemSource(
         id = "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a2"
@@ -142,6 +143,7 @@ Movie(
         defaultSubtitleStreamIndex = null
         transcodeBitrate = null
         originalFilename = "The Test Movie - 4K.mkv"
+        runtimeTicks = null
       )
   ]
   played = false

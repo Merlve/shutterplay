@@ -1,6 +1,7 @@
 package dev.jdtech.jellyfin.player.local
 
 import java.io.File
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.Test
@@ -181,6 +182,39 @@ class PlayerInvariantsTest {
         assertFalse(
             rest.replace("calls.close { mpvLib.destroy() }", "").contains("mpvLib.destroy()"),
             message = "release() must not destroy mpv on the main thread (#460)",
+        )
+    }
+
+    @Test
+    fun `mpv's log lines do not go to logcat from the wrapper`() {
+        // #1280: libmpv prints every line it delivers to logcat itself, in a release build too,
+        // and "stream: Failed to open <URL>" is an error line with the access token in the URL.
+        // Both mpv instances of the app turn that echo off; the log observers still get the lines.
+        // A statement of its own on the instance, so a commented-out call does not pass.
+        val calls =
+            mapOf("engine/mpv/MPVPlayer.kt" to "mpvLib", "engine/mpv/MpvFfmpegLog.kt" to "mpv")
+        for ((path, instance) in calls) {
+            val call = "$instance.setLogcatLevel(MPVLib.MpvLogLevel.MPV_LOG_LEVEL_NONE)"
+            assertTrue(
+                source(path).lines().any { it.trim() == call },
+                message = "$path must turn off the wrapper's logcat echo: $call (#1280)",
+            )
+        }
+    }
+
+    @Test
+    fun `mpv's player error is built in one place, with its message redacted`() {
+        // #1315: mpv's line for a failed open has the URL with the access token, and media3's
+        // session puts an error's message in the platform's playback state. An error built
+        // anywhere else in the file would skip the redaction.
+        val lines = source("engine/mpv/MPVPlayer.kt").lines().map { it.trim() }
+        assertEquals(
+            listOf("val error = PlaybackException(text, null, errorCode)"),
+            lines.filter { "PlaybackException(" in it },
+        )
+        assertTrue(
+            "val text = message?.take(ERROR_MESSAGE_MAX)?.let(PlaybackLog::redact)" in lines,
+            "the player error's message has to be redacted",
         )
     }
 

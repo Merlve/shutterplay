@@ -156,4 +156,8 @@
     <string name="ce_home_videos_label">Домашні відео</string>
     <string name="ce_videos_label">Відео</string>
     <string name="ce_database_open_error">ShutterPlay не вдалося відкрити збережені дані. Якщо ви встановили старішу версію, оновіть ShutterPlay.</string>
+    <string name="ce_download_option_file">Файл на сервері</string>
+    <string name="ce_download_option_converted">Перетворено з %1$s</string>
+    <string name="ce_download_option_converted_single">Перетворено сервером</string>
+    <string name="ce_download_option_first_episode">Розміри вказано для першої серії. Інші серії беруть ту саму версію.</string>
 </resources>
