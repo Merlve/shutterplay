@@ -82,7 +82,8 @@ class HomeScreenLayoutTest {
     fun theRefreshIndicatorShowsUnderTheHeader() = composeTest {
         setLayout(loaded.copy(isLoading = true))
 
-        val header = onNodeWithText("Stable Demo").getBoundsInRoot()
+        onNodeWithText("Stable Demo").assertDoesNotExist()
+        val header = onNodeWithContentDescription(string(CoreR.string.search)).getBoundsInRoot()
         // The whole indicator, not the glyph inside it, which starts lower.
         val indicator = onNodeWithTag(HOME_REFRESH_INDICATOR_TAG).getBoundsInRoot()
         assertTrue(
@@ -104,14 +105,19 @@ class HomeScreenLayoutTest {
      * server name to the logo and a dot. The header keeps its width; the error is a card instead.
      */
     @Test
-    fun aFailedRefreshLeavesTheServerNameItsRoom() = composeTest {
+    fun aFailedRefreshShowsErrorCardWithoutMovingHeader() = composeTest {
         setLayout(loaded)
-        val nameWidth = onNodeWithText("Stable Demo").getBoundsInRoot().width
+        onNodeWithText("Stable Demo").assertDoesNotExist()
+        val searchWidth =
+            onNodeWithContentDescription(string(CoreR.string.search)).getBoundsInRoot().width
 
         state = loaded.copy(error = Exception("Failed to connect to /10.0.2.2:8096"))
         mainClock.advanceTimeBy(1_000)
 
-        assertEquals(nameWidth, onNodeWithText("Stable Demo").getBoundsInRoot().width)
+        assertEquals(
+            searchWidth,
+            onNodeWithContentDescription(string(CoreR.string.search)).getBoundsInRoot().width,
+        )
         onNodeWithText(string(CoreR.string.error_loading_data)).assertIsDisplayed()
     }
 

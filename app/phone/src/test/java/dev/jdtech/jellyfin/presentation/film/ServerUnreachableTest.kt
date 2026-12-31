@@ -159,7 +159,7 @@ class ServerUnreachableTest {
             onNodeWithText(unreachableText).assertIsDisplayed()
             onNodeWithText(downloadsLine).assertIsDisplayed()
             // The rows stay: nothing is taken away.
-            onNodeWithText("Stable Demo").assertIsDisplayed()
+            onNodeWithText("Continue watching").assertIsDisplayed()
         }
 
     @Test

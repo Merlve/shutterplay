@@ -1,6 +1,5 @@
 package dev.jdtech.jellyfin
 
-import android.os.Build
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
@@ -8,17 +7,26 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSuiteScaffoldState
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -26,19 +34,15 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -71,13 +75,17 @@ import dev.jdtech.jellyfin.domain.catalog.model.Movie
 import dev.jdtech.jellyfin.domain.catalog.model.Season
 import dev.jdtech.jellyfin.domain.catalog.model.Show
 import dev.jdtech.jellyfin.domain.common.model.ServerId
+import dev.jdtech.jellyfin.domain.common.model.toServerId
+import dev.jdtech.jellyfin.domain.server.model.User
 import dev.jdtech.jellyfin.navigation.navigateOrReuse
 import dev.jdtech.jellyfin.navigation.resumedAction
 import dev.jdtech.jellyfin.presentation.cast.CastHost
 import dev.jdtech.jellyfin.presentation.components.FloatingNavBarBottomMargin
 import dev.jdtech.jellyfin.presentation.components.FloatingNavBarHeight
+import dev.jdtech.jellyfin.presentation.components.FloatingNavBarHorizontalMargin
 import dev.jdtech.jellyfin.presentation.components.FloatingNavigationBar
 import dev.jdtech.jellyfin.presentation.components.LocalFloatingNavBarBottomPadding
+import dev.jdtech.jellyfin.presentation.components.LocalHasBottomProfileAndSearch
 import dev.jdtech.jellyfin.presentation.film.CollectionScreen
 import dev.jdtech.jellyfin.presentation.film.DownloadedShowScreen
 import dev.jdtech.jellyfin.presentation.film.DownloadsScreen
@@ -90,6 +98,8 @@ import dev.jdtech.jellyfin.presentation.film.MovieScreen
 import dev.jdtech.jellyfin.presentation.film.PersonScreen
 import dev.jdtech.jellyfin.presentation.film.SeasonScreen
 import dev.jdtech.jellyfin.presentation.film.ShowScreen
+import dev.jdtech.jellyfin.presentation.film.components.ProfileBottomSheet
+import dev.jdtech.jellyfin.presentation.film.components.ServerSelectionBottomSheet
 import dev.jdtech.jellyfin.presentation.settings.AboutScreen
 import dev.jdtech.jellyfin.presentation.settings.ExternalRatingsScreen
 import dev.jdtech.jellyfin.presentation.settings.HomeRowsScreen
@@ -110,6 +120,7 @@ import dev.jdtech.jellyfin.presentation.utils.LocalServerStatus
 import dev.jdtech.jellyfin.presentation.utils.useDockedSearch
 import dev.jdtech.jellyfin.setup.presentation.permission.PermissionAction
 import dev.jdtech.jellyfin.setup.presentation.permission.PermissionViewModel
+import kotlinx.coroutines.launch
 
 private val TOP_LEVEL_ROUTES = setOf(HomeRoute, FavoritesRoute, MediaRoute, DownloadsRoute)
 private val GLOBAL_TRANSITION_SPEC = ephyraScreenTransition()
@@ -153,6 +164,8 @@ fun NavigationRoot(
     showFavoritesTab: Boolean = true,
     askUserOnStart: Boolean = false,
     profileLocked: Boolean = false,
+    currentUser: User? = null,
+    currentServerId: ServerId? = null,
 ) {
     val setupComplete = hasServers && hasCurrentServer && hasCurrentUser
 
@@ -232,6 +245,8 @@ fun NavigationRoot(
                 searchQuery = searchQuery,
                 permissionViewModel = permissionViewModel,
                 permissionApplicable = permissionState.currentRequest != null,
+                currentUser = currentUser,
+                currentServerId = currentServerId,
             )
         }
     } else {
@@ -424,6 +439,7 @@ private fun rememberEntryState(): EntryState {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MainNavigation(
     navigationState: NavigationState,
@@ -435,6 +451,8 @@ private fun MainNavigation(
     searchQuery: MutableState<String>,
     permissionViewModel: PermissionViewModel,
     permissionApplicable: Boolean,
+    currentUser: User? = null,
+    currentServerId: ServerId? = null,
 ) {
     val mediaSearch =
         remember(searchExpanded, searchFromHome, searchQuery) {
@@ -545,36 +563,60 @@ private fun MainNavigation(
             } else {
                 0.dp
             }
-        val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-        val contentLayer = if (canBlur) rememberGraphicsLayer() else null
-        var rootOffset by remember { mutableStateOf(Offset.Zero) }
         val selectedIndex = navigationItems.indexOfFirst { it.route == topLevelRoute }.coerceAtLeast(0)
+        val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
+        val scope = rememberCoroutineScope()
+        val profileSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        var showProfileBottomSheet by remember { mutableStateOf(false) }
+        val serverSelectionSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        var showServerSelectionBottomSheet by remember { mutableStateOf(false) }
 
-        CompositionLocalProvider(LocalFloatingNavBarBottomPadding provides floatingBottomPadding) {
-            Box(
-                modifier =
-                    Modifier.fillMaxSize().onGloballyPositioned { coords ->
-                        rootOffset = coords.positionInRoot()
-                    },
-            ) {
-                Box(
-                    modifier =
-                        Modifier.fillMaxSize().then(
-                            if (contentLayer != null && showBottomBar) {
-                                Modifier.drawWithContent {
-                                    if (size.width > 0f && size.height > 0f) {
-                                        contentLayer.record { this@drawWithContent.drawContent() }
-                                        drawLayer(contentLayer)
-                                    } else {
-                                        drawContent()
-                                    }
-                                }
-                            } else {
-                                Modifier
-                            },
-                        ),
-                ) {
+        CompositionLocalProvider(
+            LocalFloatingNavBarBottomPadding provides floatingBottomPadding,
+            LocalHasBottomProfileAndSearch provides true,
+        ) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.fillMaxSize()) {
                     navContent()
+                }
+
+                AnimatedVisibility(
+                    visible = showBottomBar && topLevelRoute != MediaRoute,
+                    enter = fadeIn() + slideInVertically { it },
+                    exit = fadeOut() + slideOutVertically { it },
+                    modifier =
+                        Modifier.align(Alignment.BottomEnd)
+                            .navigationBarsPadding()
+                            .padding(
+                                end = FloatingNavBarHorizontalMargin,
+                                bottom = FloatingNavBarBottomMargin + FloatingNavBarHeight + 16.dp,
+                            ),
+                ) {
+                    Surface(
+                        onClick = {
+                            mediaSearch.openFromHome()
+                            navigator.navigate(MediaRoute)
+                        },
+                        modifier = Modifier.size(56.dp),
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shadowElevation = 8.dp,
+                        border =
+                            BorderStroke(
+                                1.dp,
+                                MaterialTheme.colorScheme.onSurface.copy(
+                                    alpha = if (darkTheme) 0.16f else 0.12f,
+                                ),
+                            ),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(CoreR.drawable.ic_search),
+                                contentDescription = stringResource(CoreR.string.search),
+                                tint = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                    }
                 }
 
                 AnimatedVisibility(
@@ -591,8 +633,63 @@ private fun MainNavigation(
                             navigator.navigate(item.route)
                         },
                         canFocus = showBottomBar,
-                        backdropLayer = contentLayer,
-                        rootOffset = rootOffset,
+                        currentUser = currentUser,
+                        onProfileClick = { showProfileBottomSheet = true },
+                    )
+                }
+
+                if (showProfileBottomSheet) {
+                    ProfileBottomSheet(
+                        onSwitchServer = {
+                            showProfileBottomSheet = false
+                            showServerSelectionBottomSheet = true
+                        },
+                        onPublicUserClick = { username ->
+                            showProfileBottomSheet = false
+                            navigator.navigate(LoginRoute(username = username))
+                        },
+                        onAddUser = {
+                            showProfileBottomSheet = false
+                            navigator.navigate(LoginRoute())
+                        },
+                        onSettings = {
+                            showProfileBottomSheet = false
+                            navigator.navigate(
+                                SettingsRoute(indexes = listOf(CoreR.string.title_settings)),
+                            )
+                        },
+                        onUserSwitched = {
+                            navigator.navigateHome()
+                            scope
+                                .launch { profileSheetState.hide() }
+                                .invokeOnCompletion { showProfileBottomSheet = false }
+                        },
+                        onDismissRequest = { showProfileBottomSheet = false },
+                        sheetState = profileSheetState,
+                    )
+                }
+
+                if (showServerSelectionBottomSheet) {
+                    ServerSelectionBottomSheet(
+                        currentServerId = currentServerId ?: "".toServerId(),
+                        onUpdate = {
+                            navigator.navigateHome()
+                            scope
+                                .launch { serverSelectionSheetState.hide() }
+                                .invokeOnCompletion {
+                                    if (!serverSelectionSheetState.isVisible) {
+                                        showServerSelectionBottomSheet = false
+                                    }
+                                }
+                        },
+                        onManage = {
+                            navigator.navigate(ServersRoute)
+                            scope
+                                .launch { serverSelectionSheetState.hide() }
+                                .invokeOnCompletion { showServerSelectionBottomSheet = false }
+                        },
+                        onDismissRequest = { showServerSelectionBottomSheet = false },
+                        sheetState = serverSelectionSheetState,
                     )
                 }
             }

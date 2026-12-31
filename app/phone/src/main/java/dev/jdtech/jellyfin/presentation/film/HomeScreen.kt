@@ -78,6 +78,7 @@ import dev.jdtech.jellyfin.presentation.theme.spacings
 import dev.jdtech.jellyfin.presentation.utils.LocalServerStatus
 import dev.jdtech.jellyfin.presentation.utils.ReloadWhenServerAwayChanges
 import dev.jdtech.jellyfin.presentation.components.LocalFloatingNavBarBottomPadding
+import dev.jdtech.jellyfin.presentation.components.LocalHasBottomProfileAndSearch
 import dev.jdtech.jellyfin.presentation.utils.rememberSafePadding
 import dev.jdtech.jellyfin.presentation.utils.showsServerIndicator
 import dev.jdtech.jellyfin.utils.ReloadOnResume
@@ -188,20 +189,21 @@ internal fun HomeScreenLayout(
             MaterialTheme.spacings.default
 
     val itemsPadding = PaddingValues(start = paddingStart, end = paddingEnd)
-
-    val scrimHeight = safePadding.top + 88.dp
-
-    // #392: a failed load with rows on screen says so in a card under the header, as My media and
-    // Library do, so the header keeps its width and the server name its room. With nothing on
-    // screen the list shows ErrorState instead.
-    // CE (#281): while the server does not answer, the card is the unreachable banner, also with
-    // no failed load at all. A Home with nothing on it and a failed load shows ErrorState, which
-    // says the same, so the banner leaves that to it.
+    val hasBottomProfileAndSearch = LocalHasBottomProfileAndSearch.current
     val showErrorState = state.isEmpty && !state.isLoading && state.error != null
     val cardError = state.error.takeIf { !state.isEmpty }
-    // CE (#775): an empty Home keeps the banner; only over rows can it be put away.
     val showErrorCard =
         !showErrorState && showsServerOrErrorCard(cardError, hasContent = !state.isEmpty)
+    val showServerIndicator = showsServerIndicator(hasContent = !state.isEmpty) && !showErrorState
+    val showTopHeaderRow = !hasBottomProfileAndSearch || showServerIndicator
+
+    val scrimHeight =
+        if (showTopHeaderRow) safePadding.top + 88.dp
+        else safePadding.top + MaterialTheme.spacings.small
+    val errorCardTop =
+        if (showTopHeaderRow) safePadding.top + 80.dp
+        else safePadding.top + MaterialTheme.spacings.small
+
     // CE (#571): the rows start under the card at its real height, which is more than one row with
     // a large font or with the "Allow access" button.
     val density = LocalDensity.current
@@ -210,7 +212,7 @@ internal fun HomeScreenLayout(
         animateDpAsState(
             targetValue =
                 if (showErrorCard) {
-                    safePadding.top + 80.dp + errorCardHeight + MaterialTheme.spacings.medium
+                    errorCardTop + errorCardHeight + MaterialTheme.spacings.medium
                 } else {
                     scrimHeight
                 },
@@ -367,7 +369,7 @@ internal fun HomeScreenLayout(
                 modifier =
                     Modifier.padding(
                             start = paddingStart,
-                            top = safePadding.top + 80.dp,
+                            top = errorCardTop,
                             end = paddingEnd,
                         )
                         .onSizeChanged { errorCardHeight = with(density) { it.height.toDp() } },
@@ -390,7 +392,8 @@ internal fun HomeScreenLayout(
         onUserClick = { showProfileBottomSheet = true },
         user = state.user,
         // CE (#775): in place of the banner the user put away; the error page says it already.
-        serverIndicator = showsServerIndicator(hasContent = !state.isEmpty) && !showErrorState,
+        serverIndicator = showServerIndicator,
+        showSearchAndProfile = !hasBottomProfileAndSearch,
         modifier = Modifier.padding(start = paddingStart, top = paddingTop, end = paddingEnd),
     )
 

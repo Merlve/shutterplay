@@ -12,6 +12,7 @@ import dev.jdtech.jellyfin.application.settings.port.SignedInUser
 import dev.jdtech.jellyfin.core.presentation.spoiler.SpoilerReveals
 import dev.jdtech.jellyfin.core.reachability.ServerReachability
 import dev.jdtech.jellyfin.domain.catalog.model.PosterSize
+import dev.jdtech.jellyfin.domain.common.model.ServerId
 import dev.jdtech.jellyfin.domain.server.model.Server
 import dev.jdtech.jellyfin.domain.server.model.User
 import javax.inject.Inject
@@ -140,6 +141,7 @@ constructor(
                                 hasServers = serverCount > 0,
                                 hasCurrentServer = false,
                                 hasCurrentUser = false,
+                                currentServerId = null,
                             )
                         }
                     } else {
@@ -152,9 +154,15 @@ constructor(
                                 hasServers = serverCount > 0,
                                 hasCurrentServer = server != null,
                                 hasCurrentUser = currentUserId != null,
+                                currentServerId = server?.id,
                             )
                         }
                     }
+                }
+
+            val currentUserFlow =
+                currentServer.observe().flatMapLatest { serverId ->
+                    if (serverId == null) flowOf(null) else storedUsers.observeCurrentUser(serverId)
                 }
 
             // Asking who is watching only makes sense when there is a choice: more than one saved
@@ -194,6 +202,7 @@ constructor(
                     interfaceSettings.sideBackdrop,
                     interfaceSettings.posterSize,
                     interfaceSettings.useSystemFont,
+                    currentUserFlow,
                 ) { values ->
                     val flags = values[0] as SetupFlags
                     val dynamicColors = values[1] as Boolean
@@ -204,12 +213,15 @@ constructor(
                     val sideBackdrop = values[6] as Boolean
                     val posterSize = values[7] as PosterSize
                     val useSystemFont = values[8] as Boolean
+                    val currentUser = values[9] as User?
                     MainState(
                         isLoading = false,
                         isDynamicColors = dynamicColors,
                         hasServers = flags.hasServers,
                         hasCurrentServer = flags.hasCurrentServer,
                         hasCurrentUser = flags.hasCurrentUser,
+                        currentServerId = flags.currentServerId,
+                        currentUser = currentUser,
                         showFavoritesTab = showFavoritesTab,
                         askUserOnStart = askUserOnStart,
                         profileLocked = profileLocked,
@@ -227,6 +239,7 @@ constructor(
         val hasServers: Boolean,
         val hasCurrentServer: Boolean,
         val hasCurrentUser: Boolean,
+        val currentServerId: ServerId?,
     )
 }
 
@@ -236,6 +249,8 @@ data class MainState(
     val hasServers: Boolean = false,
     val hasCurrentServer: Boolean = false,
     val hasCurrentUser: Boolean = false,
+    val currentServerId: ServerId? = null,
+    val currentUser: User? = null,
     val showFavoritesTab: Boolean = true,
     val askUserOnStart: Boolean = false,
     /** CE (#299): the current profile asks for its PIN before Home shows. */

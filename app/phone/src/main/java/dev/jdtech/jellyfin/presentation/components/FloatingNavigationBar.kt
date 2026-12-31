@@ -1,12 +1,12 @@
 package dev.jdtech.jellyfin.presentation.components
 
-import android.os.Build
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,31 +34,24 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.layer.GraphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.jdtech.jellyfin.MediaRoute
 import dev.jdtech.jellyfin.TabBarItem
+import dev.jdtech.jellyfin.core.R as CoreR
+import dev.jdtech.jellyfin.domain.server.model.User
 
 /**
  * Extra bottom clearance needed by scrollable tab screens so the last item can scroll cleanly above
@@ -66,18 +59,23 @@ import dev.jdtech.jellyfin.TabBarItem
  */
 val LocalFloatingNavBarBottomPadding = compositionLocalOf { 0.dp }
 
+/**
+ * True when the compact phone floating bottom navigation bar provides the Profile button and the
+ * floating bottom-right Search button, so Home omits them from its top header.
+ */
+val LocalHasBottomProfileAndSearch = compositionLocalOf { false }
+
 val FloatingNavBarHeight = 64.dp
 val FloatingNavBarBottomMargin = 12.dp
 val FloatingNavBarHorizontalMargin = 16.dp
 val FloatingNavBarMaxWidth = 420.dp
 
 /**
- * Floating translucent pill bottom navigation bar for compact phone layouts.
+ * Opaque floating pill bottom navigation bar for compact phone layouts.
  *
- * On Android 12+ (API 31+) where [Modifier.blur] is supported, draws an aligned blurred copy of
- * [backdropLayer] behind a translucent theme surface fill; on older versions, falls back to a more
- * opaque theme fill. A single rounded pill highlight covering both icon and label slides smoothly
- * between tabs.
+ * When [onProfileClick] is provided, a Profile button (showing [currentUser]'s avatar) sits right
+ * beside "My media". A single rounded pill highlight covering both icon and label slides smoothly
+ * between selectable tabs.
  */
 @Composable
 fun FloatingNavigationBar(
@@ -86,30 +84,31 @@ fun FloatingNavigationBar(
     onItemClick: (TabBarItem) -> Unit,
     canFocus: Boolean,
     modifier: Modifier = Modifier,
-    backdropLayer: GraphicsLayer? = null,
-    rootOffset: Offset = Offset.Zero,
+    currentUser: User? = null,
+    onProfileClick: (() -> Unit)? = null,
 ) {
     if (items.isEmpty()) return
 
     val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val supportsBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && backdropLayer != null
-    val fillAlpha =
-        when {
-            supportsBlur && darkTheme -> 0.72f
-            supportsBlur -> 0.78f
-            darkTheme -> 0.94f
-            else -> 0.95f
-        }
-    val containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = fillAlpha)
+    val containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
     val borderColor =
         MaterialTheme.colorScheme.onSurface.copy(alpha = if (darkTheme) 0.16f else 0.12f)
-    val highlightColor =
-        MaterialTheme.colorScheme.secondaryContainer.copy(alpha = if (darkTheme) 0.88f else 0.92f)
+    val highlightColor = MaterialTheme.colorScheme.secondaryContainer
     val selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer
     val unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
 
-    var pillOffsetInRoot by remember { mutableStateOf(Offset.Zero) }
     val clampedIndex = selectedIndex.coerceIn(0, items.lastIndex)
+    val profileSlotIndex =
+        if (onProfileClick != null) {
+            val mediaIndex = items.indexOfFirst { it.route == MediaRoute }
+            if (mediaIndex >= 0) mediaIndex + 1 else items.size
+        } else {
+            -1
+        }
+    val totalSlots = if (profileSlotIndex >= 0) items.size + 1 else items.size
+    val visualSelectedIndex =
+        if (profileSlotIndex >= 0 && clampedIndex >= profileSlotIndex) clampedIndex + 1
+        else clampedIndex
 
     Box(
         modifier =
@@ -135,44 +134,19 @@ fun FloatingNavigationBar(
                         spotColor = Color.Black.copy(alpha = if (darkTheme) 0.55f else 0.22f),
                     )
                     .clip(CircleShape)
-                    .onGloballyPositioned { coords -> pillOffsetInRoot = coords.positionInRoot() }
+                    .background(containerColor)
                     .border(BorderStroke(1.dp, borderColor), CircleShape),
         ) {
-            if (supportsBlur && backdropLayer != null) {
-                val relativeOffset = pillOffsetInRoot - rootOffset
-                Box(
-                    modifier =
-                        Modifier.matchParentSize()
-                            .blur(20.dp, BlurredEdgeTreatment.Rectangle)
-                            .drawBehind {
-                                if (backdropLayer.size.width > 0 && backdropLayer.size.height > 0) {
-                                    translate(
-                                        left = -relativeOffset.x,
-                                        top = -relativeOffset.y,
-                                    ) {
-                                        drawLayer(backdropLayer)
-                                    }
-                                }
-                            },
-                )
-            }
-
-            Box(
-                modifier =
-                    Modifier.matchParentSize()
-                        .background(containerColor),
-            )
-
             BoxWithConstraints(
                 modifier =
                     Modifier.fillMaxWidth()
                         .height(FloatingNavBarHeight)
                         .padding(4.dp),
             ) {
-                val slotWidth = maxWidth / items.size
+                val slotWidth = maxWidth / totalSlots
                 val indicatorOffset by
                     animateDpAsState(
-                        targetValue = slotWidth * clampedIndex,
+                        targetValue = slotWidth * visualSelectedIndex,
                         animationSpec =
                             spring(
                                 dampingRatio = Spring.DampingRatioNoBouncy,
@@ -194,45 +168,95 @@ fun FloatingNavigationBar(
                     modifier = Modifier.fillMaxSize().selectableGroup(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    items.forEachIndexed { index, item ->
-                        val selected = index == clampedIndex
-                        val contentColor =
-                            if (selected) selectedContentColor else unselectedContentColor
-                        val labelText = stringResource(item.title)
-
-                        Column(
-                            modifier =
-                                Modifier.weight(1f)
-                                    .fillMaxHeight()
-                                    .clip(CircleShape)
-                                    .focusProperties { this.canFocus = canFocus }
-                                    .selectable(
-                                        selected = selected,
-                                        enabled = item.enabled,
-                                        role = Role.Tab,
-                                        interactionSource = remember { MutableInteractionSource() },
-                                        indication = null,
-                                        onClick = { onItemClick(item) },
+                    for (slotIndex in 0 until totalSlots) {
+                        if (slotIndex == profileSlotIndex && onProfileClick != null) {
+                            val profileLabel = stringResource(CoreR.string.ce_home_profile)
+                            Column(
+                                modifier =
+                                    Modifier.weight(1f)
+                                        .fillMaxHeight()
+                                        .clip(CircleShape)
+                                        .focusProperties { this.canFocus = canFocus }
+                                        .clickable(
+                                            role = Role.Button,
+                                            onClick = onProfileClick,
+                                        )
+                                        .padding(horizontal = 4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center,
+                            ) {
+                                if (currentUser != null) {
+                                    UserAvatar(
+                                        user = currentUser,
+                                        size = 24.dp,
+                                        showLock = false,
+                                        modifier = Modifier.clearAndSetSemantics {},
                                     )
-                                    .padding(horizontal = 4.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
-                        ) {
-                            Icon(
-                                painter = painterResource(item.icon),
-                                contentDescription = labelText,
-                                tint = contentColor,
-                                modifier = Modifier.size(22.dp),
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = labelText,
-                                color = contentColor,
-                                style = MaterialTheme.typography.labelSmall,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                                } else {
+                                    Icon(
+                                        painter = painterResource(CoreR.drawable.ic_user),
+                                        contentDescription = null,
+                                        tint = unselectedContentColor,
+                                        modifier = Modifier.size(22.dp),
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = profileLabel,
+                                    color = unselectedContentColor,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        } else {
+                            val itemIndex =
+                                if (profileSlotIndex >= 0 && slotIndex > profileSlotIndex) {
+                                    slotIndex - 1
+                                } else {
+                                    slotIndex
+                                }
+                            val item = items[itemIndex]
+                            val selected = itemIndex == clampedIndex
+                            val contentColor =
+                                if (selected) selectedContentColor else unselectedContentColor
+                            val labelText = stringResource(item.title)
+
+                            Column(
+                                modifier =
+                                    Modifier.weight(1f)
+                                        .fillMaxHeight()
+                                        .clip(CircleShape)
+                                        .focusProperties { this.canFocus = canFocus }
+                                        .selectable(
+                                            selected = selected,
+                                            enabled = item.enabled,
+                                            role = Role.Tab,
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                            onClick = { onItemClick(item) },
+                                        )
+                                        .padding(horizontal = 4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center,
+                            ) {
+                                Icon(
+                                    painter = painterResource(item.icon),
+                                    contentDescription = labelText,
+                                    tint = contentColor,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = labelText,
+                                    color = contentColor,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
                 }

@@ -7,28 +7,21 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.jdtech.jellyfin.core.R as CoreR
@@ -48,48 +41,18 @@ fun HomeHeader(
     modifier: Modifier = Modifier,
     user: User? = null,
     serverIndicator: Boolean = false,
+    showSearchAndProfile: Boolean = true,
 ) {
     Row(
         modifier = modifier.fillMaxWidth().height(56.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium, Alignment.End),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Surface(
-            onClick = onServerClick,
-            modifier = Modifier.fillMaxHeight().weight(1f, fill = false),
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = MaterialTheme.spacings.medium),
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    painter = painterResource(CoreR.drawable.ic_logo),
-                    contentDescription = null,
-                    modifier = Modifier.size(32.dp),
-                    tint = Color.Unspecified,
-                )
-                Text(
-                    text = serverName,
-                    overflow = TextOverflow.Ellipsis,
-                    maxLines = 1,
-                    style = MaterialTheme.typography.titleMedium,
-                )
-            }
-        }
-
-        // CE (#775): the unreachable banner put away. Bare, not a filled circle like the buttons
-        // beside it: it is a state, not one more thing to do. It takes the place of the gap: the
-        // button's own padding keeps 12 dp to the pill and to search, so a short server name
-        // keeps its room.
         if (serverIndicator) {
-            ServerOffIndicator(modifier = Modifier.align(Alignment.CenterVertically))
-        } else {
-            Spacer(Modifier.width(MaterialTheme.spacings.medium))
+            ServerOffIndicator()
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium)) {
+        if (showSearchAndProfile) {
             Surface(
                 onClick = onSearchClick,
                 modifier = Modifier.fillMaxHeight().aspectRatio(1f),
@@ -107,10 +70,12 @@ fun HomeHeader(
                     )
                 }
             }
+        }
 
-            // CE (#626): Cast, beside search and the profile. Nothing in a build without it.
-            CastHeaderButton()
+        // CE (#626): Cast, beside search and the profile. Nothing in a build without it.
+        CastHeaderButton()
 
+        if (showSearchAndProfile) {
             Surface(
                 onClick = onUserClick,
                 modifier = Modifier.fillMaxHeight().aspectRatio(1f),

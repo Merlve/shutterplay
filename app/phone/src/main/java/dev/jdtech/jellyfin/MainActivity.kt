@@ -138,6 +138,8 @@ class MainActivity : AppCompatActivity() {
                                 showFavoritesTab = state.showFavoritesTab,
                                 askUserOnStart = state.askUserOnStart,
                                 profileLocked = state.profileLocked,
+                                currentUser = state.currentUser,
+                                currentServerId = state.currentServerId,
                             )
                         }
                     }
