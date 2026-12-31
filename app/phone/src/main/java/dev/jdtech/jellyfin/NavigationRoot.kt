@@ -11,10 +11,12 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -83,6 +85,7 @@ import dev.jdtech.jellyfin.presentation.cast.CastHost
 import dev.jdtech.jellyfin.presentation.components.FloatingNavBarBottomMargin
 import dev.jdtech.jellyfin.presentation.components.FloatingNavBarHeight
 import dev.jdtech.jellyfin.presentation.components.FloatingNavBarHorizontalMargin
+import dev.jdtech.jellyfin.presentation.components.FloatingNavBarMaxWidth
 import dev.jdtech.jellyfin.presentation.components.FloatingNavigationBar
 import dev.jdtech.jellyfin.presentation.components.LocalFloatingNavBarBottomPadding
 import dev.jdtech.jellyfin.presentation.components.LocalHasBottomProfileAndSearch
@@ -580,41 +583,52 @@ private fun MainNavigation(
                     navContent()
                 }
 
-                AnimatedVisibility(
-                    visible = showBottomBar && topLevelRoute != MediaRoute,
-                    enter = fadeIn() + slideInVertically { it },
-                    exit = fadeOut() + slideOutVertically { it },
+                Box(
                     modifier =
-                        Modifier.align(Alignment.BottomEnd)
+                        Modifier.align(Alignment.BottomCenter)
+                            .fillMaxWidth()
                             .navigationBarsPadding()
                             .padding(
+                                start = FloatingNavBarHorizontalMargin,
                                 end = FloatingNavBarHorizontalMargin,
                                 bottom = FloatingNavBarBottomMargin + FloatingNavBarHeight + 16.dp,
                             ),
+                    contentAlignment = Alignment.BottomCenter,
                 ) {
-                    Surface(
-                        onClick = {
-                            mediaSearch.openFromHome()
-                            navigator.navigate(MediaRoute)
-                        },
-                        modifier = Modifier.size(56.dp),
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        shadowElevation = 8.dp,
-                        border =
-                            BorderStroke(
-                                1.dp,
-                                MaterialTheme.colorScheme.onSurface.copy(
-                                    alpha = if (darkTheme) 0.16f else 0.12f,
-                                ),
-                            ),
+                    Box(
+                        modifier = Modifier.widthIn(max = FloatingNavBarMaxWidth).fillMaxWidth(),
+                        contentAlignment = Alignment.BottomEnd,
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                painter = painterResource(CoreR.drawable.ic_search),
-                                contentDescription = stringResource(CoreR.string.search),
-                                tint = MaterialTheme.colorScheme.onSurface,
-                            )
+                        AnimatedVisibility(
+                            visible = showBottomBar && topLevelRoute != MediaRoute,
+                            enter = fadeIn() + slideInVertically { it },
+                            exit = fadeOut() + slideOutVertically { it },
+                        ) {
+                            Surface(
+                                onClick = {
+                                    mediaSearch.openFromHome()
+                                    navigator.navigate(MediaRoute)
+                                },
+                                modifier = Modifier.size(56.dp),
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                shadowElevation = 8.dp,
+                                border =
+                                    BorderStroke(
+                                        1.dp,
+                                        MaterialTheme.colorScheme.onSurface.copy(
+                                            alpha = if (darkTheme) 0.16f else 0.12f,
+                                        ),
+                                    ),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        painter = painterResource(CoreR.drawable.ic_search),
+                                        contentDescription = stringResource(CoreR.string.search),
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
