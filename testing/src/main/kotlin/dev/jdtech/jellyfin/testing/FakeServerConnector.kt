@@ -1,6 +1,7 @@
 package dev.jdtech.jellyfin.testing
 
 import dev.jdtech.jellyfin.domain.common.model.ServerId
+import dev.jdtech.jellyfin.domain.common.model.UserId
 import dev.jdtech.jellyfin.domain.server.model.DiscoveredServer
 import dev.jdtech.jellyfin.domain.server.model.QuickConnectState
 import dev.jdtech.jellyfin.domain.server.model.ServerCapabilities
@@ -152,4 +153,16 @@ class FakeServerConnector(
 
     override suspend fun endSession(baseUrl: String, accessToken: String): Boolean =
         at(baseUrl) && tokens.remove(accessToken) != null
+
+    override suspend fun uploadUserImage(
+        address: String,
+        accessToken: String,
+        userId: UserId,
+        imageBytes: ByteArray,
+        contentType: String,
+    ): String? {
+        requireServer(address)
+        if (accessToken !in tokens) throw ServerException.HttpStatus(401)
+        return "uploaded-${imageBytes.size}"
+    }
 }

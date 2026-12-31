@@ -69,6 +69,7 @@ fun UsersScreen(
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {
             is UsersEvent.NavigateToHome -> navigateToHome()
+            else -> Unit
         }
     }
 

@@ -57,6 +57,7 @@ constructor(private val repository: SetupRepository, private val profileLock: Pr
                     serverName = server.name,
                     currentUserId = server.currentUserId,
                     pinPrompt = _state.value.pinPrompt,
+                    isUploadingAvatar = _state.value.isUploadingAvatar,
                 ),
             )
 
@@ -141,6 +142,41 @@ constructor(private val repository: SetupRepository, private val profileLock: Pr
         }
     }
 
+    private fun uploadUserImage(imageBytes: ByteArray, contentType: String) {
+        val currentState = _state.value
+        if (currentState.isUploadingAvatar) return
+        val userId = currentState.currentUserId ?: return
+        val oldTag = currentState.users.firstOrNull { it.id == userId }?.primaryImageTag
+        viewModelScope.launch {
+            _state.update { it.copy(isUploadingAvatar = true) }
+            try {
+                val newTag = repository.uploadUserImage(userId, imageBytes, contentType)
+                _state.update { state ->
+                    state.copy(
+                        users =
+                            state.users.map { user ->
+                                if (user.id == userId) user.copy(primaryImageTag = newTag) else user
+                            },
+                    )
+                }
+                eventsChannel.send(
+                    UsersEvent.AvatarUpdated(
+                        userId = userId,
+                        oldImageTag = oldTag,
+                        newImageTag = newTag,
+                    ),
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to upload user profile photo")
+                eventsChannel.send(UsersEvent.AvatarUploadFailed)
+            } finally {
+                _state.update { it.copy(isUploadingAvatar = false) }
+            }
+        }
+    }
+
     fun onAction(action: UsersAction) {
         when (action) {
             is UsersAction.OnUserClick -> {
@@ -153,6 +189,8 @@ constructor(private val repository: SetupRepository, private val profileLock: Pr
             is UsersAction.OnPatternSubmit -> submitPin(ProfileLockEntry.Pattern(action.dots))
             // Cancelled: stay on the profile that was open.
             is UsersAction.OnPinDismiss -> _state.update { it.copy(pinPrompt = null) }
+            is UsersAction.OnUploadUserImage ->
+                uploadUserImage(action.imageBytes, action.contentType)
             else -> Unit
         }
     }

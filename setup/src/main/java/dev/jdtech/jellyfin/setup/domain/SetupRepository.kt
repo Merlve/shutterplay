@@ -54,6 +54,12 @@ interface SetupRepository {
 
     suspend fun updateUserImageTag(userId: UserId, tag: String?)
 
+    suspend fun uploadUserImage(
+        userId: UserId,
+        imageBytes: ByteArray,
+        contentType: String,
+    ): String?
+
     suspend fun getCurrentUser(): User?
 
     suspend fun deleteUser(userId: UserId)

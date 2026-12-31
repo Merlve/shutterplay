@@ -22,4 +22,6 @@ sealed interface UsersAction {
     data class OnPatternSubmit(val dots: List<Int>) : UsersAction
 
     data object OnPinDismiss : UsersAction
+
+    data class OnUploadUserImage(val imageBytes: ByteArray, val contentType: String) : UsersAction
 }

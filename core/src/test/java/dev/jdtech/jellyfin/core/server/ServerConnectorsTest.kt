@@ -1,6 +1,7 @@
 package dev.jdtech.jellyfin.core.server
 
 import dev.jdtech.jellyfin.domain.common.model.ServerId
+import dev.jdtech.jellyfin.domain.common.model.UserId
 import dev.jdtech.jellyfin.domain.common.model.toServerId
 import dev.jdtech.jellyfin.domain.server.model.DiscoveredServer
 import dev.jdtech.jellyfin.domain.server.model.QuickConnectState
@@ -207,6 +208,14 @@ class ServerConnectorsTest {
         ): QuickConnectApproval = unused()
 
         override suspend fun endSession(baseUrl: String, accessToken: String): Boolean = unused()
+
+        override suspend fun uploadUserImage(
+            address: String,
+            accessToken: String,
+            userId: UserId,
+            imageBytes: ByteArray,
+            contentType: String,
+        ): String? = unused()
 
         private fun unused(): Nothing = throw NotImplementedError()
     }

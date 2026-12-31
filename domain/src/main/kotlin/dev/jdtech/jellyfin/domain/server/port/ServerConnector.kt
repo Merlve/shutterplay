@@ -119,4 +119,16 @@ interface ServerConnector {
 
     /** Signs [accessToken] out. Best effort; false when the server could not be reached in time. */
     suspend fun endSession(baseUrl: String, accessToken: String): Boolean
+
+    /**
+     * Uploads a new primary profile photo for [userId] on [address] using [accessToken], and
+     * returns the updated `primaryImageTag` from the server.
+     */
+    suspend fun uploadUserImage(
+        address: String,
+        accessToken: String,
+        userId: UserId,
+        imageBytes: ByteArray,
+        contentType: String,
+    ): String?
 }

@@ -86,6 +86,14 @@ class FakeServerConnector(
         return onEndSession(accessToken)
     }
 
+    override suspend fun uploadUserImage(
+        address: String,
+        accessToken: String,
+        userId: UserId,
+        imageBytes: ByteArray,
+        contentType: String,
+    ): String? = unexpected()
+
     private fun unexpected(): Nothing = throw UnsupportedOperationException("not expected")
 }
 

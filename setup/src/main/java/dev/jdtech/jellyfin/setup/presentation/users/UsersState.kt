@@ -11,4 +11,5 @@ data class UsersState(
     val currentUserId: UserId? = null,
     /** CE (#299): the PIN asked before switching to a locked profile. */
     val pinPrompt: PinPrompt? = null,
+    val isUploadingAvatar: Boolean = false,
 )

@@ -354,6 +354,24 @@ class SetupRepositoryImpl(
         storedUsers.setUserImageTag(userId, tag)
     }
 
+    override suspend fun uploadUserImage(
+        userId: UserId,
+        imageBytes: ByteArray,
+        contentType: String,
+    ): String? {
+        val server = active.value
+        val address = checkNotNull(server.baseUrl) { "No server is set" }
+        val token = checkNotNull(server.accessToken) { "Nobody is signed in" }
+        val newTag =
+            withContext(Dispatchers.IO) {
+                connectors
+                    .ofStoredType(server.type)
+                    .uploadUserImage(address, token, userId, imageBytes, contentType)
+            }
+        storedUsers.setUserImageTag(userId, newTag)
+        return newTag
+    }
+
     override suspend fun getCurrentUser(): User? {
         val currentServer = getCurrentServer() ?: return null
         return storedUsers.currentUser(currentServer.id)

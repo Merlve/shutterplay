@@ -121,6 +121,7 @@ fun HomeScreen(
             sessionUser.recheck()
             onUserSwitched()
         },
+        onUserImageUpdated = viewModel::updateUserImageTag,
         onAction = { action ->
             when (action) {
                 is HomeAction.OnItemClick -> onItemClick(action.item)
@@ -174,6 +175,7 @@ internal fun HomeScreenLayout(
     onAddUser: () -> Unit = {},
     onPublicUserClick: (String) -> Unit = {},
     onUserSwitched: () -> Unit = {},
+    onUserImageUpdated: (UserId, String?) -> Unit = { _, _ -> },
 ) {
     val scope = rememberCoroutineScope()
     val safePadding = rememberSafePadding(handleStartInsets = false)
@@ -419,6 +421,7 @@ internal fun HomeScreenLayout(
                     .launch { profileSheetState.hide() }
                     .invokeOnCompletion { showProfileBottomSheet = false }
             },
+            onUserImageUpdated = onUserImageUpdated,
             onDismissRequest = { showProfileBottomSheet = false },
             sheetState = profileSheetState,
         )

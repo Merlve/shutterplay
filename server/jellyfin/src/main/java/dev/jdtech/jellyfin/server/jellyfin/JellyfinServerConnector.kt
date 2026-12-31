@@ -2,6 +2,7 @@ package dev.jdtech.jellyfin.server.jellyfin
 
 import dev.jdtech.jellyfin.api.JellyfinApi
 import dev.jdtech.jellyfin.domain.common.model.ServerId
+import dev.jdtech.jellyfin.domain.common.model.UserId
 import dev.jdtech.jellyfin.domain.common.model.asString
 import dev.jdtech.jellyfin.domain.common.model.toServerId
 import dev.jdtech.jellyfin.domain.server.model.DiscoveredServer
@@ -16,11 +17,16 @@ import dev.jdtech.jellyfin.domain.server.port.ResolvedServer
 import dev.jdtech.jellyfin.domain.server.port.ServerConnectException
 import dev.jdtech.jellyfin.domain.server.port.ServerConnector
 import dev.jdtech.jellyfin.domain.server.port.ServerIssue
+import java.io.IOException
+import java.util.Base64
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.extensions.authenticationApi
 import org.jellyfin.sdk.api.client.extensions.brandingApi
@@ -158,6 +164,54 @@ class JellyfinServerConnector(private val api: JellyfinApi) : ServerConnector {
 
     override suspend fun endSession(baseUrl: String, accessToken: String): Boolean =
         api.endSession(baseUrl = baseUrl, accessToken = accessToken)
+
+    override suspend fun uploadUserImage(
+        address: String,
+        accessToken: String,
+        userId: UserId,
+        imageBytes: ByteArray,
+        contentType: String,
+    ): String? =
+        call({ clientFor(address, accessToken) }) { client ->
+            val base = address.trimEnd('/')
+            val encoded = Base64.getEncoder().encode(imageBytes)
+            val mediaType = contentType.toMediaType()
+            val authHeader =
+                "MediaBrowser Client=\"${client.clientInfo.name}\", " +
+                    "Device=\"${client.deviceInfo.name}\", " +
+                    "DeviceId=\"${client.deviceInfo.id}\", " +
+                    "Version=\"${client.clientInfo.version}\", " +
+                    "Token=\"$accessToken\""
+
+            fun postTo(url: String): Int {
+                val request =
+                    Request.Builder()
+                        .url(url)
+                        .header("Authorization", authHeader)
+                        .post(encoded.toRequestBody(mediaType))
+                        .build()
+                return api.httpClient.newCall(request).execute().use { it.code }
+            }
+
+            var code =
+                try {
+                    postTo("$base/UserImage?userId=${userId.asString()}")
+                } catch (e: IOException) {
+                    throw ServerException.Unreachable(e)
+                }
+            if (code == HTTP_NOT_FOUND) {
+                code =
+                    try {
+                        postTo("$base/Users/${userId.asString()}/Images/Primary")
+                    } catch (e: IOException) {
+                        throw ServerException.Unreachable(e)
+                    }
+            }
+            if (code !in 200..299) {
+                throw ServerException.HttpStatus(code)
+            }
+            client.userApi.getCurrentUser().content.primaryImageTag
+        }
 
     private suspend fun <T> call(address: String, block: suspend (ApiClient) -> T): T =
         call({ clientFor(address) }, block)

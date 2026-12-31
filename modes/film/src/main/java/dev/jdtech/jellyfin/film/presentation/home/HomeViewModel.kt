@@ -471,6 +471,18 @@ internal constructor(
         }
     }
 
+    /** Updates the displayed profile photo tag of [userId] without reloading Home's rows. */
+    fun updateUserImageTag(userId: UserId, tag: String?) {
+        updateState { state ->
+            val current = state.user
+            if (current != null && current.id == userId) {
+                state.copy(user = current.copy(primaryImageTag = tag))
+            } else {
+                state
+            }
+        }
+    }
+
     /** The avatar's image tag changes on the server; Room holds it, so read the user again. */
     private suspend fun refreshUserImage(serverId: ServerId) {
         logFailure("user image") {
