@@ -131,7 +131,7 @@ class HomeHeroSliderTest {
 
             onNodeWithText("You're Nothing Special").performClick()
             mainClock.advanceTimeByFrame()
-            assertEquals(listOf(HomeAction.OnItemClick(firstItem)), clicked)
+            assertEquals(listOf<HomeAction>(HomeAction.OnItemClick(firstItem)), clicked)
         }
 
     @Test
