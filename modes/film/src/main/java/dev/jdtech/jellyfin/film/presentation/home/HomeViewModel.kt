@@ -473,7 +473,7 @@ internal constructor(
 
     /** Updates the displayed profile photo tag of [userId] without reloading Home's rows. */
     fun updateUserImageTag(userId: UserId, tag: String?) {
-        updateState { state ->
+        _state.update { state ->
             val current = state.user
             if (current != null && current.id == userId) {
                 state.copy(user = current.copy(primaryImageTag = tag))
