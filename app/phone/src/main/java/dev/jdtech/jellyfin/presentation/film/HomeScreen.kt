@@ -2,6 +2,7 @@ package dev.jdtech.jellyfin.presentation.film
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,6 +20,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -64,8 +66,8 @@ import dev.jdtech.jellyfin.presentation.film.components.DownloadsOnlyLine
 import dev.jdtech.jellyfin.presentation.film.components.EmptyState
 import dev.jdtech.jellyfin.presentation.film.components.ErrorCardInitialHeight
 import dev.jdtech.jellyfin.presentation.film.components.ErrorState
-import dev.jdtech.jellyfin.presentation.film.components.HomeCarousel
 import dev.jdtech.jellyfin.presentation.film.components.HomeHeader
+import dev.jdtech.jellyfin.presentation.film.components.HomeHeroSlider
 import dev.jdtech.jellyfin.presentation.film.components.HomeSection
 import dev.jdtech.jellyfin.presentation.film.components.HomeView
 import dev.jdtech.jellyfin.presentation.film.components.ProfileBottomSheet
@@ -266,6 +268,32 @@ internal fun HomeScreenLayout(
         rememberLazyListStateAtStart(
             firstKey = if (showDownloadsOnly) DOWNLOADS_ONLY_KEY else rows.firstOrNull()?.id,
         )
+    val firstRow = rows.firstOrNull()
+    val hasHeroAtTop =
+        !showDownloadsOnly &&
+            !showErrorCard &&
+            firstRow is HomeItem.Suggestions &&
+            firstRow.items.isNotEmpty()
+    val listTopPadding by
+        animateDpAsState(
+            targetValue = if (hasHeroAtTop) 0.dp else contentPaddingTop,
+            label = "home_list_top_padding",
+        )
+    val heroUnderStatusBar by
+        remember(listState, hasHeroAtTop, firstRow?.id) {
+            derivedStateOf {
+                if (!hasHeroAtTop) return@derivedStateOf false
+                val heroInfo =
+                    listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == firstRow?.id }
+                        ?: return@derivedStateOf false
+                heroInfo.offset + (heroInfo.size * 0.55f) > 0f
+            }
+        }
+    val topScrimAlpha by
+        animateFloatAsState(
+            targetValue = if (heroUnderStatusBar) 0f else 1f,
+            label = "home_top_scrim_alpha",
+        )
 
     Box(modifier = Modifier.fillMaxSize().semantics { isTraversalGroup = true }) {
         // CE (#1253): the indicator comes down under the header, where the rows start. The box
@@ -280,7 +308,14 @@ internal fun HomeScreenLayout(
                 PullToRefreshDefaults.Indicator(
                     modifier =
                         Modifier.align(Alignment.TopCenter)
-                            .padding(top = contentPaddingTop)
+                            .padding(
+                                top =
+                                    if (hasHeroAtTop) {
+                                        safePadding.top + MaterialTheme.spacings.small
+                                    } else {
+                                        contentPaddingTop
+                                    },
+                            )
                             .testTag(HOME_REFRESH_INDICATOR_TAG),
                     isRefreshing = state.isLoading,
                     state = refreshState,
@@ -297,7 +332,7 @@ internal fun HomeScreenLayout(
                             .graphicsLayer { alpha = userFade.value }
                             .semantics { traversalIndex = 1f },
                     state = listState,
-                    contentPadding = PaddingValues(top = contentPaddingTop, bottom = paddingBottom),
+                    contentPadding = PaddingValues(top = listTopPadding, bottom = paddingBottom),
                     verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
                 ) {
                     if (showDownloadsOnly) {
@@ -310,10 +345,20 @@ internal fun HomeScreenLayout(
                     items(rows, key = { it.id }, contentType = { it::class }) { row ->
                         when (row) {
                             is HomeItem.Suggestions ->
-                                HomeCarousel(
+                                HomeHeroSlider(
                                     items = row.items,
                                     itemsPadding = itemsPadding,
                                     onAction = onAction,
+                                    isAtTop = hasHeroAtTop && row.id == firstRow?.id,
+                                    isUnderStatusBar = { heroUnderStatusBar },
+                                    isVisible = {
+                                        val info =
+                                            listState.layoutInfo.visibleItemsInfo.firstOrNull {
+                                                it.key == row.id
+                                            }
+                                        info != null &&
+                                            (info.offset + info.size) > (info.size * 0.15f)
+                                    },
                                     isParentScrolling = { listState.isScrollInProgress },
                                 )
                             is HomeItem.Section ->
@@ -357,7 +402,10 @@ internal fun HomeScreenLayout(
                     }
                 }
             }
-            TopContentScrim(height = scrimHeight)
+            TopContentScrim(
+                height = scrimHeight,
+                modifier = Modifier.graphicsLayer { alpha = topScrimAlpha },
+            )
         }
 
         if (showErrorCard) {
