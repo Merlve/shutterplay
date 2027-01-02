@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -46,6 +47,7 @@ import dev.jdtech.jellyfin.player.cast.models.CastAvailability
 import dev.jdtech.jellyfin.player.cast.models.CastConnectionState
 import dev.jdtech.jellyfin.player.cast.presentation.CastEvent
 import dev.jdtech.jellyfin.player.cast.presentation.CastViewModel
+import dev.jdtech.jellyfin.presentation.components.LocalFloatingNavBarBottomPadding
 import dev.jdtech.jellyfin.presentation.theme.spacings
 import dev.jdtech.jellyfin.presentation.utils.Layout
 import dev.jdtech.jellyfin.presentation.utils.WidthClass
@@ -189,9 +191,9 @@ fun CastHost(
                         modifier =
                             Modifier.windowInsetsPadding(
                                     WindowInsets.safeDrawing.only(
-                                        // A bottom navigation bar takes the bottom inset; a
-                                        // rail, or no navigation at all, leaves it to this bar.
-                                        if (showBottomBar && widthClass == WidthClass.Compact) {
+                                        // The floating bottom navigation bar accounts for the
+                                        // bottom inset via LocalFloatingNavBarBottomPadding.
+                                        if (showBottomBar) {
                                             WindowInsetsSides.Horizontal
                                         } else {
                                             WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
@@ -199,8 +201,16 @@ fun CastHost(
                                     ),
                                 )
                                 .padding(
-                                    horizontal = Layout.margin(widthClass),
-                                    vertical = MaterialTheme.spacings.small,
+                                    start = Layout.margin(widthClass),
+                                    top = MaterialTheme.spacings.small,
+                                    end = Layout.margin(widthClass),
+                                    bottom =
+                                        MaterialTheme.spacings.small +
+                                            if (showBottomBar) {
+                                                LocalFloatingNavBarBottomPadding.current
+                                            } else {
+                                                0.dp
+                                            },
                                 ),
                     )
                 }

@@ -71,6 +71,7 @@ import dev.jdtech.jellyfin.domain.catalog.model.isDownloaded
 import dev.jdtech.jellyfin.film.R as FilmR
 import dev.jdtech.jellyfin.film.presentation.search.SearchAction
 import dev.jdtech.jellyfin.film.presentation.search.SearchState
+import dev.jdtech.jellyfin.presentation.components.LocalFloatingNavBarBottomPadding
 import dev.jdtech.jellyfin.presentation.theme.spacings
 import dev.jdtech.jellyfin.presentation.utils.GridCellsAdaptiveWithMinColumns
 import dev.jdtech.jellyfin.presentation.utils.Layout
@@ -264,16 +265,16 @@ fun FilmSearchBar(
             val widthClass = currentWidthClass()
             val compactPortrait = widthClass == WidthClass.Compact
             val sidePadding = if (compactPortrait) 14.dp else MaterialTheme.spacings.default
-            val horizontalGap = if (compactPortrait) 14.dp else MaterialTheme.spacings.default
+            val horizontalGap = 14.dp
+            val bottomPadding =
+                maxOf(safePadding.bottom, LocalFloatingNavBarBottomPadding.current) +
+                    MaterialTheme.spacings.default
             LazyVerticalGrid(
                 columns =
                     if (compactPortrait) {
                         GridCells.Fixed(3)
                     } else {
-                        GridCellsAdaptiveWithMinColumns(
-                            minSize = Layout.gridMinCell(widthClass),
-                            minColumns = 2,
-                        )
+                        GridCellsAdaptiveWithMinColumns(minSize = 148.dp, minColumns = 3)
                     },
                 modifier = Modifier.fillMaxSize(),
                 contentPadding =
@@ -281,7 +282,7 @@ fun FilmSearchBar(
                         start = safePadding.start + sidePadding,
                         top = MaterialTheme.spacings.default,
                         end = safePadding.end + sidePadding,
-                        bottom = safePadding.bottom + MaterialTheme.spacings.default,
+                        bottom = bottomPadding,
                     ),
                 horizontalArrangement = Arrangement.spacedBy(horizontalGap),
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.default),
@@ -298,20 +299,11 @@ fun FilmSearchBar(
                 // query.
                 val results = if (query.isBlank()) emptyList() else state.items
                 items(items = results, key = { it.id }) { item ->
-                    if (compactPortrait) {
-                        SearchResultCard(
-                            item = item,
-                            onClick = { onAction(SearchAction.OnItemClick(item)) },
-                            modifier = Modifier.animateItem(),
-                        )
-                    } else {
-                        ItemCard(
-                            item = item,
-                            direction = Direction.VERTICAL,
-                            onClick = { onAction(SearchAction.OnItemClick(item)) },
-                            modifier = Modifier.animateItem(),
-                        )
-                    }
+                    SearchResultCard(
+                        item = item,
+                        onClick = { onAction(SearchAction.OnItemClick(item)) },
+                        modifier = Modifier.animateItem(),
+                    )
                 }
             }
             // state.query trails query during the debounce, so this can't flash while typing.

@@ -22,12 +22,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
-import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSuiteScaffoldState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -43,7 +37,6 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -64,7 +57,6 @@ import androidx.navigation3.runtime.SaveableStateHolderNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
-import androidx.window.core.layout.WindowSizeClass
 import dev.jdtech.jellyfin.core.R as CoreR
 import dev.jdtech.jellyfin.core.presentation.ephyra.ephyraScreenTransition
 import dev.jdtech.jellyfin.domain.catalog.model.BoxSet
@@ -486,30 +478,6 @@ private fun MainNavigation(
     // bar is shown again.
     LaunchedEffect(topLevelRoute) { mediaSearch.onTopLevelRoute(topLevelRoute) }
 
-    val navigationSuiteScaffoldState = rememberNavigationSuiteScaffoldState()
-
-    LaunchedEffect(showBottomBar) {
-        if (showBottomBar) {
-            navigationSuiteScaffoldState.show()
-        } else {
-            navigationSuiteScaffoldState.hide()
-        }
-    }
-
-    val windowAdaptiveInfo = currentWindowAdaptiveInfo()
-    val customNavSuiteType =
-        with(windowAdaptiveInfo) {
-            if (
-                windowSizeClass.isWidthAtLeastBreakpoint(
-                    WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND,
-                )
-            ) {
-                NavigationSuiteType.NavigationRail
-            } else {
-                NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(this)
-            }
-        }
-
     val entryProvider = entryProvider {
         mainEntries(
             navigator = navigator,
@@ -522,8 +490,6 @@ private fun MainNavigation(
             permissionApplicable = permissionApplicable,
         )
     }
-
-    val useFloatingBottomBar = customNavSuiteType == NavigationSuiteType.NavigationBar
 
     // CE (#281): the unreachable banner and the error pages lead to the Downloads tab, except
     // on that tab itself.
@@ -557,184 +523,152 @@ private fun MainNavigation(
         }
     }
 
-    if (useFloatingBottomBar) {
-        val density = LocalDensity.current
-        val navBarBottom = with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
-        val floatingBottomPadding =
-            if (showBottomBar) {
-                FloatingNavBarHeight + FloatingNavBarBottomMargin + navBarBottom
-            } else {
-                0.dp
-            }
-        val selectedIndex = navigationItems.indexOfFirst { it.route == topLevelRoute }.coerceAtLeast(0)
-        val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
-        val scope = rememberCoroutineScope()
-        val profileSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        var showProfileBottomSheet by remember { mutableStateOf(false) }
-        val serverSelectionSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        var showServerSelectionBottomSheet by remember { mutableStateOf(false) }
+    val density = LocalDensity.current
+    val navBarBottom = with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
+    val floatingBottomPadding =
+        if (showBottomBar) {
+            FloatingNavBarHeight + FloatingNavBarBottomMargin + navBarBottom
+        } else {
+            0.dp
+        }
+    val selectedIndex = navigationItems.indexOfFirst { it.route == topLevelRoute }.coerceAtLeast(0)
+    val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val scope = rememberCoroutineScope()
+    val profileSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var showProfileBottomSheet by remember { mutableStateOf(false) }
+    val serverSelectionSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var showServerSelectionBottomSheet by remember { mutableStateOf(false) }
 
-        CompositionLocalProvider(
-            LocalFloatingNavBarBottomPadding provides floatingBottomPadding,
-            LocalHasBottomProfileAndSearch provides true,
-        ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    navContent()
-                }
+    CompositionLocalProvider(
+        LocalFloatingNavBarBottomPadding provides floatingBottomPadding,
+        LocalHasBottomProfileAndSearch provides true,
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Box(modifier = Modifier.fillMaxSize()) { navContent() }
 
+            Box(
+                modifier =
+                    Modifier.align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(
+                            start = FloatingNavBarHorizontalMargin,
+                            end = FloatingNavBarHorizontalMargin,
+                            bottom = FloatingNavBarBottomMargin + FloatingNavBarHeight + 16.dp,
+                        ),
+                contentAlignment = Alignment.BottomCenter,
+            ) {
                 Box(
-                    modifier =
-                        Modifier.align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(
-                                start = FloatingNavBarHorizontalMargin,
-                                end = FloatingNavBarHorizontalMargin,
-                                bottom = FloatingNavBarBottomMargin + FloatingNavBarHeight + 16.dp,
-                            ),
-                    contentAlignment = Alignment.BottomCenter,
+                    modifier = Modifier.widthIn(max = FloatingNavBarMaxWidth).fillMaxWidth(),
+                    contentAlignment = Alignment.BottomEnd,
                 ) {
-                    Box(
-                        modifier = Modifier.widthIn(max = FloatingNavBarMaxWidth).fillMaxWidth(),
-                        contentAlignment = Alignment.BottomEnd,
+                    AnimatedVisibility(
+                        visible = showBottomBar && topLevelRoute != MediaRoute,
+                        enter = fadeIn() + slideInVertically { it },
+                        exit = fadeOut() + slideOutVertically { it },
                     ) {
-                        AnimatedVisibility(
-                            visible = showBottomBar && topLevelRoute != MediaRoute,
-                            enter = fadeIn() + slideInVertically { it },
-                            exit = fadeOut() + slideOutVertically { it },
-                        ) {
-                            Surface(
-                                onClick = {
-                                    mediaSearch.openFromHome()
-                                    navigator.navigate(MediaRoute)
-                                },
-                                modifier = Modifier.size(56.dp),
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                shadowElevation = 8.dp,
-                                border =
-                                    BorderStroke(
-                                        1.dp,
-                                        MaterialTheme.colorScheme.onSurface.copy(
-                                            alpha = if (darkTheme) 0.16f else 0.12f,
-                                        ),
+                        Surface(
+                            onClick = {
+                                mediaSearch.openFromHome()
+                                navigator.navigate(MediaRoute)
+                            },
+                            modifier = Modifier.size(56.dp),
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            shadowElevation = 8.dp,
+                            border =
+                                BorderStroke(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.onSurface.copy(
+                                        alpha = if (darkTheme) 0.16f else 0.12f,
                                     ),
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        painter = painterResource(CoreR.drawable.ic_search),
-                                        contentDescription = stringResource(CoreR.string.search),
-                                        tint = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                }
+                                ),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    painter = painterResource(CoreR.drawable.ic_search),
+                                    contentDescription = stringResource(CoreR.string.search),
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                )
                             }
                         }
                     }
                 }
-
-                AnimatedVisibility(
-                    visible = showBottomBar,
-                    enter = fadeIn() + slideInVertically { it },
-                    exit = fadeOut() + slideOutVertically { it },
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                ) {
-                    FloatingNavigationBar(
-                        items = navigationItems,
-                        selectedIndex = selectedIndex,
-                        onItemClick = { item ->
-                            mediaSearch.onTabClick(item.route, topLevelRoute)
-                            navigator.navigate(item.route)
-                        },
-                        canFocus = showBottomBar,
-                        currentUser = currentUser,
-                        onProfileClick = { showProfileBottomSheet = true },
-                    )
-                }
-
-                if (showProfileBottomSheet) {
-                    ProfileBottomSheet(
-                        onSwitchServer = {
-                            showProfileBottomSheet = false
-                            showServerSelectionBottomSheet = true
-                        },
-                        onPublicUserClick = { username ->
-                            showProfileBottomSheet = false
-                            navigator.navigate(LoginRoute(username = username))
-                        },
-                        onAddUser = {
-                            showProfileBottomSheet = false
-                            navigator.navigate(LoginRoute())
-                        },
-                        onSettings = {
-                            showProfileBottomSheet = false
-                            navigator.navigate(
-                                SettingsRoute(indexes = listOf(CoreR.string.title_settings)),
-                            )
-                        },
-                        onUserSwitched = {
-                            navigator.navigateHome()
-                            scope
-                                .launch { profileSheetState.hide() }
-                                .invokeOnCompletion { showProfileBottomSheet = false }
-                        },
-                        onDismissRequest = { showProfileBottomSheet = false },
-                        sheetState = profileSheetState,
-                    )
-                }
-
-                if (showServerSelectionBottomSheet) {
-                    ServerSelectionBottomSheet(
-                        currentServerId = currentServerId ?: "".toServerId(),
-                        onUpdate = {
-                            navigator.navigateHome()
-                            scope
-                                .launch { serverSelectionSheetState.hide() }
-                                .invokeOnCompletion {
-                                    if (!serverSelectionSheetState.isVisible) {
-                                        showServerSelectionBottomSheet = false
-                                    }
-                                }
-                        },
-                        onManage = {
-                            navigator.navigate(ServersRoute)
-                            scope
-                                .launch { serverSelectionSheetState.hide() }
-                                .invokeOnCompletion { showServerSelectionBottomSheet = false }
-                        },
-                        onDismissRequest = { showServerSelectionBottomSheet = false },
-                        sheetState = serverSelectionSheetState,
-                    )
-                }
             }
-        }
-    } else {
-        NavigationSuiteScaffold(
-            navigationSuiteItems = {
-                navigationItems.forEach { item ->
-                    item(
-                        selected = topLevelRoute == item.route,
-                        onClick = {
-                            mediaSearch.onTabClick(item.route, topLevelRoute)
-                            navigator.navigate(item.route)
-                        },
-                        icon = {
-                            Icon(
-                                painter = painterResource(item.icon),
-                                contentDescription = stringResource(item.title),
-                            )
-                        },
-                        enabled = item.enabled,
-                        label = { Text(text = stringResource(item.title)) },
-                        // #442: the hidden bar stays composed; Tab must not stop on it.
-                        modifier = Modifier.focusProperties { canFocus = showBottomBar },
-                    )
-                }
-            },
-            layoutType = customNavSuiteType,
-            state = navigationSuiteScaffoldState,
-        ) {
-            navContent()
+
+            AnimatedVisibility(
+                visible = showBottomBar,
+                enter = fadeIn() + slideInVertically { it },
+                exit = fadeOut() + slideOutVertically { it },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            ) {
+                FloatingNavigationBar(
+                    items = navigationItems,
+                    selectedIndex = selectedIndex,
+                    onItemClick = { item ->
+                        mediaSearch.onTabClick(item.route, topLevelRoute)
+                        navigator.navigate(item.route)
+                    },
+                    canFocus = showBottomBar,
+                    currentUser = currentUser,
+                    onProfileClick = { showProfileBottomSheet = true },
+                )
+            }
+
+            if (showProfileBottomSheet) {
+                ProfileBottomSheet(
+                    onSwitchServer = {
+                        showProfileBottomSheet = false
+                        showServerSelectionBottomSheet = true
+                    },
+                    onPublicUserClick = { username ->
+                        showProfileBottomSheet = false
+                        navigator.navigate(LoginRoute(username = username))
+                    },
+                    onAddUser = {
+                        showProfileBottomSheet = false
+                        navigator.navigate(LoginRoute())
+                    },
+                    onSettings = {
+                        showProfileBottomSheet = false
+                        navigator.navigate(
+                            SettingsRoute(indexes = listOf(CoreR.string.title_settings)),
+                        )
+                    },
+                    onUserSwitched = {
+                        navigator.navigateHome()
+                        scope
+                            .launch { profileSheetState.hide() }
+                            .invokeOnCompletion { showProfileBottomSheet = false }
+                    },
+                    onDismissRequest = { showProfileBottomSheet = false },
+                    sheetState = profileSheetState,
+                )
+            }
+
+            if (showServerSelectionBottomSheet) {
+                ServerSelectionBottomSheet(
+                    currentServerId = currentServerId ?: "".toServerId(),
+                    onUpdate = {
+                        navigator.navigateHome()
+                        scope
+                            .launch { serverSelectionSheetState.hide() }
+                            .invokeOnCompletion {
+                                if (!serverSelectionSheetState.isVisible) {
+                                    showServerSelectionBottomSheet = false
+                                }
+                            }
+                    },
+                    onManage = {
+                        navigator.navigate(ServersRoute)
+                        scope
+                            .launch { serverSelectionSheetState.hide() }
+                            .invokeOnCompletion { showServerSelectionBottomSheet = false }
+                    },
+                    onDismissRequest = { showServerSelectionBottomSheet = false },
+                    sheetState = serverSelectionSheetState,
+                )
+            }
         }
     }
 }

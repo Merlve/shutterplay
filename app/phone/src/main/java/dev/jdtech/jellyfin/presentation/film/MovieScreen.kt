@@ -68,6 +68,7 @@ import dev.jdtech.jellyfin.presentation.film.components.ArtworkColors
 import dev.jdtech.jellyfin.presentation.film.components.ArtworkPlacement
 import dev.jdtech.jellyfin.presentation.film.components.CriticRating
 import dev.jdtech.jellyfin.presentation.film.components.DetailActionButtons
+import dev.jdtech.jellyfin.presentation.film.components.DetailCenteredContent
 import dev.jdtech.jellyfin.presentation.film.components.DetailHeroHeader
 import dev.jdtech.jellyfin.presentation.film.components.DetailTopBar
 import dev.jdtech.jellyfin.presentation.film.components.Direction
@@ -94,7 +95,6 @@ import dev.jdtech.jellyfin.presentation.theme.spacings
 import dev.jdtech.jellyfin.presentation.utils.LightStatusBarOverArtwork
 import dev.jdtech.jellyfin.presentation.utils.LocalServerStatus
 import dev.jdtech.jellyfin.presentation.utils.rememberSafePadding
-import dev.jdtech.jellyfin.presentation.utils.useWideItemLayout
 import dev.jdtech.jellyfin.utils.AfterFirstFrame
 import dev.jdtech.jellyfin.utils.ObserveAsEvents
 import dev.jdtech.jellyfin.utils.ReloadOnResume
@@ -201,16 +201,13 @@ fun MovieScreen(
 private const val MOVIE_SCREEN_TAG = "ce_movie_screen"
 
 @Composable
-private fun MovieScreenLayout(
+internal fun MovieScreenLayout(
     state: MovieState,
     downloaderState: () -> DownloaderState,
     onAction: (MovieAction) -> Unit,
     onDownloaderAction: (DownloaderAction) -> Unit,
     onExportClick: (Movie) -> Unit = {},
 ) {
-    // CE (#510): above the narrow/wide branch, so the sheet stays open, on the version picked,
-    // when a rotation, a fold or a resized window changes the layout. Shown once there is
-    // something to show: after process death the flag is back before the movie is.
     var mediaInfoOpen by rememberSaveable { mutableStateOf(false) }
     val movieSources = state.movie?.sources
     val mediaInfoSources = remember(movieSources) { movieSources.orEmpty().withMediaInfo() }
@@ -218,18 +215,6 @@ private fun MovieScreenLayout(
     val onMediaInfoClick = { mediaInfoOpen = true }.takeIf { mediaInfoSources.isNotEmpty() }
     if (mediaInfoOpen && mediaInfoSources.isNotEmpty()) {
         MediaInfoSheet(sources = mediaInfoSources, onDismissRequest = { mediaInfoOpen = false })
-    }
-
-    // CE: medium and expanded windows get the hero layout (docs/tablet/4-design.md §6).
-    if (useWideItemLayout()) {
-        MovieWideLayout(
-            state,
-            downloaderState,
-            onAction,
-            onDownloaderAction,
-            onMediaInfoClick = onMediaInfoClick,
-        )
-        return
     }
 
     val safePadding = rememberSafePadding()
@@ -275,7 +260,7 @@ private fun MovieScreenLayout(
                                 }
                             },
                         )
-                Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
+                DetailCenteredContent(paddingStart = paddingStart, paddingEnd = paddingEnd) {
                     Spacer(Modifier.height(MaterialTheme.spacings.small))
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),

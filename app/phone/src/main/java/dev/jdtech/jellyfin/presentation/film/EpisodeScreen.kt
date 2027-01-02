@@ -71,6 +71,7 @@ import dev.jdtech.jellyfin.presentation.film.components.ActorsRow
 import dev.jdtech.jellyfin.presentation.film.components.ArtworkColors
 import dev.jdtech.jellyfin.presentation.film.components.ArtworkPlacement
 import dev.jdtech.jellyfin.presentation.film.components.DetailActionButtons
+import dev.jdtech.jellyfin.presentation.film.components.DetailCenteredContent
 import dev.jdtech.jellyfin.presentation.film.components.DetailHeroHeader
 import dev.jdtech.jellyfin.presentation.film.components.DetailTopBar
 import dev.jdtech.jellyfin.presentation.film.components.DownloadQualityDialog
@@ -92,8 +93,6 @@ import dev.jdtech.jellyfin.presentation.theme.spacings
 import dev.jdtech.jellyfin.presentation.utils.LightStatusBarOverArtwork
 import dev.jdtech.jellyfin.presentation.utils.LocalServerStatus
 import dev.jdtech.jellyfin.presentation.utils.rememberSafePadding
-import dev.jdtech.jellyfin.presentation.utils.useSeasonListDetail
-import dev.jdtech.jellyfin.presentation.utils.useWideItemLayout
 import dev.jdtech.jellyfin.utils.ObserveAsEvents
 import dev.jdtech.jellyfin.utils.ReloadOnResume
 import dev.jdtech.jellyfin.utils.copyOnLongClick
@@ -150,24 +149,6 @@ fun EpisodeScreen(
         }
     }
 
-    // CE: on an expanded window an episode opens as its season's list-detail with the episode
-    // selected, so Next Up, search and Downloads land where the season page would (4-design.md §7).
-    val loadedEpisode = state.episode
-    if (useSeasonListDetail() && loadedEpisode != null && loadedEpisode.id == episodeId) {
-        SeasonScreen(
-            seasonId = loadedEpisode.seasonId,
-            seriesId = loadedEpisode.seriesId,
-            initialEpisodeId = episodeId,
-            navigateBack = navigateBack,
-            navigateHome = navigateHome,
-            // Only the single-column season page navigates to an episode.
-            navigateToItem = {},
-            navigateToSeries = navigateToSeries,
-            navigateToPerson = navigateToPerson,
-        )
-        return
-    }
-
     EpisodeScreenLayout(
         state = state,
         downloaderState = { downloaderState.value },
@@ -217,16 +198,13 @@ fun EpisodeScreen(
 }
 
 @Composable
-private fun EpisodeScreenLayout(
+internal fun EpisodeScreenLayout(
     state: EpisodeState,
     downloaderState: () -> DownloaderState,
     onAction: (EpisodeAction) -> Unit,
     onDownloaderAction: (DownloaderAction) -> Unit,
     onExportClick: (Episode) -> Unit = {},
 ) {
-    // CE (#510): above the narrow/wide branch, so the sheet stays open, on the version picked,
-    // when a rotation, a fold or a resized window changes the layout. Shown once there is
-    // something to show: after process death the flag is back before the episode is.
     var mediaInfoOpen by rememberSaveable { mutableStateOf(false) }
     val episodeSources = state.episode?.sources
     val mediaInfoSources = remember(episodeSources) { episodeSources.orEmpty().withMediaInfo() }
@@ -234,18 +212,6 @@ private fun EpisodeScreenLayout(
     val onMediaInfoClick = { mediaInfoOpen = true }.takeIf { mediaInfoSources.isNotEmpty() }
     if (mediaInfoOpen && mediaInfoSources.isNotEmpty()) {
         MediaInfoSheet(sources = mediaInfoSources, onDismissRequest = { mediaInfoOpen = false })
-    }
-
-    // CE: medium and expanded windows get the hero layout (docs/tablet/4-design.md §6).
-    if (useWideItemLayout()) {
-        EpisodeWideLayout(
-            state,
-            downloaderState,
-            onAction,
-            onDownloaderAction,
-            onMediaInfoClick = onMediaInfoClick,
-        )
-        return
     }
 
     val safePadding = rememberSafePadding()
@@ -295,8 +261,9 @@ private fun EpisodeScreenLayout(
                                 }
                             },
                         )
-                        Column(
-                            modifier = Modifier.padding(start = paddingStart, end = paddingEnd),
+                        DetailCenteredContent(
+                            paddingStart = paddingStart,
+                            paddingEnd = paddingEnd,
                         ) {
                             Spacer(Modifier.height(MaterialTheme.spacings.small))
                             val seasonName =

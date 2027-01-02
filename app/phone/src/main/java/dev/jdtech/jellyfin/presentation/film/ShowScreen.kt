@@ -73,6 +73,7 @@ import dev.jdtech.jellyfin.presentation.film.components.ArtworkColors
 import dev.jdtech.jellyfin.presentation.film.components.ArtworkPlacement
 import dev.jdtech.jellyfin.presentation.film.components.CriticRating
 import dev.jdtech.jellyfin.presentation.film.components.DetailActionButtons
+import dev.jdtech.jellyfin.presentation.film.components.DetailCenteredContent
 import dev.jdtech.jellyfin.presentation.film.components.DetailHeroHeader
 import dev.jdtech.jellyfin.presentation.film.components.DetailTopBar
 import dev.jdtech.jellyfin.presentation.film.components.Direction
@@ -99,7 +100,6 @@ import dev.jdtech.jellyfin.presentation.theme.FindroidTheme
 import dev.jdtech.jellyfin.presentation.theme.spacings
 import dev.jdtech.jellyfin.presentation.utils.LightStatusBarOverArtwork
 import dev.jdtech.jellyfin.presentation.utils.rememberSafePadding
-import dev.jdtech.jellyfin.presentation.utils.useWideItemLayout
 import dev.jdtech.jellyfin.utils.AfterFirstFrame
 import dev.jdtech.jellyfin.utils.ObserveAsEvents
 import dev.jdtech.jellyfin.utils.ReloadOnResume
@@ -233,18 +233,12 @@ fun ShowScreen(
 private const val SHOW_SEASONS_TAG = "ce_show_seasons"
 
 @Composable
-private fun ShowScreenLayout(
+internal fun ShowScreenLayout(
     state: ShowState,
     onAction: (ShowAction) -> Unit,
     onDownloadSeasons: (seasonIds: Set<ItemId>) -> Unit,
     onDeleteShowDownloads: () -> Unit,
 ) {
-    // CE: medium and expanded windows get the hero layout (docs/tablet/4-design.md §6).
-    if (useWideItemLayout()) {
-        ShowWideLayout(state, onAction, onDownloadSeasons, onDeleteShowDownloads)
-        return
-    }
-
     val safePadding = rememberSafePadding()
 
     val paddingStart = safePadding.start + MaterialTheme.spacings.default
@@ -281,7 +275,7 @@ private fun ShowScreenLayout(
                                 }
                             },
                         )
-                Column(modifier = Modifier.padding(start = paddingStart, end = paddingEnd)) {
+                DetailCenteredContent(paddingStart = paddingStart, paddingEnd = paddingEnd) {
                     Spacer(Modifier.height(MaterialTheme.spacings.small))
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),

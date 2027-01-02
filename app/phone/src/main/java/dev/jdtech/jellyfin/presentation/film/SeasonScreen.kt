@@ -31,7 +31,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,6 +64,8 @@ import dev.jdtech.jellyfin.presentation.cast.LocalCastPlayback
 import dev.jdtech.jellyfin.presentation.film.components.ArtworkColors
 import dev.jdtech.jellyfin.presentation.film.components.ArtworkPlacement
 import dev.jdtech.jellyfin.presentation.film.components.DetailActionButtons
+import dev.jdtech.jellyfin.presentation.film.components.DetailCenteredContent
+import dev.jdtech.jellyfin.presentation.film.components.DetailContentMaxWidth
 import dev.jdtech.jellyfin.presentation.film.components.DetailHeroHeader
 import dev.jdtech.jellyfin.presentation.film.components.DetailTopBar
 import dev.jdtech.jellyfin.presentation.film.components.DownloadQualityDialog
@@ -84,10 +85,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import dev.jdtech.jellyfin.presentation.theme.FindroidTheme
 import dev.jdtech.jellyfin.presentation.theme.spacings
-import dev.jdtech.jellyfin.presentation.utils.Layout
 import dev.jdtech.jellyfin.presentation.utils.LightStatusBarOverArtwork
+import dev.jdtech.jellyfin.presentation.utils.WidthClass
+import dev.jdtech.jellyfin.presentation.utils.currentWidthClass
 import dev.jdtech.jellyfin.presentation.utils.rememberSafePadding
-import dev.jdtech.jellyfin.presentation.utils.useSeasonListDetail
 import dev.jdtech.jellyfin.utils.ObserveAsEvents
 import dev.jdtech.jellyfin.utils.ReloadOnResume
 import dev.jdtech.jellyfin.utils.copyOnLongClick
@@ -108,10 +109,6 @@ fun SeasonScreen(
     val context = LocalContext.current
     val castPlayback = LocalCastPlayback.current
     val state by viewModel.state.collectAsStateWithLifecycle()
-    // CE: the episode selected in the expanded list-detail. Kept here, above the width branch, so
-    // a rotation to the single-column page and back keeps it (docs/tablet/4-design.md §7).
-    var selectedEpisodeId by rememberSaveable { mutableStateOf(initialEpisodeId) }
-    // CE (#435): one episode list position for both layouts, kept here for the same reason.
     val episodeListState = rememberSeasonListState()
 
     ReloadOnResume(
@@ -207,28 +204,6 @@ fun SeasonScreen(
         null -> Unit
     }
 
-    // CE: expanded windows show the season as list-detail (docs/tablet/4-design.md §7).
-    if (useSeasonListDetail()) {
-        SeasonListDetail(
-            state = state,
-            selectedEpisodeId = selectedEpisodeId,
-            onSelectEpisode = { selectedEpisodeId = it },
-            lazyListState = episodeListState,
-            onAction = onAction,
-            onDownloadSeason = { viewModel.downloadSeason() },
-            onDeleteSeasonDownloads = { viewModel.deleteSeasonDownloads() },
-            onReloadSeason = {
-                viewModel.loadSeason(
-                    seasonId = seasonId,
-                    downloadsOnly = downloadsOnly,
-                    seriesId = seriesId,
-                )
-            },
-            navigateToPerson = navigateToPerson,
-        )
-        return
-    }
-
     SeasonScreenLayout(
         state = state,
         onAction = onAction,
@@ -239,7 +214,7 @@ fun SeasonScreen(
 }
 
 @Composable
-private fun SeasonScreenLayout(
+internal fun SeasonScreenLayout(
     state: SeasonState,
     onAction: (SeasonAction) -> Unit,
     onDownloadSeason: () -> Unit,
@@ -249,6 +224,7 @@ private fun SeasonScreenLayout(
     val context = LocalContext.current
     val castPlayback = LocalCastPlayback.current
     val safePadding = rememberSafePadding()
+    val compact = currentWidthClass() == WidthClass.Compact
 
     val paddingStart = safePadding.start + MaterialTheme.spacings.default
     val paddingEnd = safePadding.end + MaterialTheme.spacings.default
@@ -324,9 +300,9 @@ private fun SeasonScreenLayout(
                                     }
                                 },
                             )
-                            Column(
-                                modifier =
-                                    Modifier.padding(start = paddingStart, end = paddingEnd),
+                            DetailCenteredContent(
+                                paddingStart = paddingStart,
+                                paddingEnd = paddingEnd,
                             ) {
                                 Spacer(Modifier.height(MaterialTheme.spacings.small))
                                 if (season.seriesName.isNotBlank()) {
@@ -419,64 +395,73 @@ private fun SeasonScreenLayout(
                                     totalCount,
                                 )
                             }
-                        Text(
-                            text = summaryText,
-                            modifier =
-                                Modifier.padding(
-                                        start = paddingStart,
-                                        end = paddingEnd,
-                                        bottom = MaterialTheme.spacings.default,
-                                    )
-                                    .alpha(0.7f),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
+                        DetailCenteredContent(
+                            paddingStart = paddingStart,
+                            paddingEnd = paddingEnd,
+                        ) {
+                            Text(
+                                text = summaryText,
+                                modifier =
+                                    Modifier.padding(bottom = MaterialTheme.spacings.default)
+                                        .alpha(0.7f),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
                     }
                 }
 
                 itemsIndexed(items = episodes, key = { _, episode -> episode.id }) { index, episode
                     ->
-                    EpisodeCard(
-                        episode = episode,
-                        shape = groupedItemShape(index, episodes.size),
-                        onClick = { onAction(SeasonAction.NavigateToItem(episode)) },
-                        modifier =
-                            Modifier.widthIn(max = Layout.textMaxWidth)
-                                .padding(start = paddingStart, end = paddingEnd),
-                        downloadProgress = episodeProgress[episode.id],
-                        onPlayClick =
-                            if (episode.canPlay) {
-                                {
-                                    // CE (#1145): cast when a receiver is connected.
-                                    if (
-                                        !castPlayback.play(
-                                            episode.id,
-                                            ItemKind.EPISODE,
-                                            false,
-                                            null,
-                                            shuffle = false,
-                                        )
-                                    ) {
-                                        context.playDownloadedItem(episode)
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.TopCenter,
+                    ) {
+                        EpisodeCard(
+                            episode = episode,
+                            shape = groupedItemShape(index, episodes.size),
+                            onClick = { onAction(SeasonAction.NavigateToItem(episode)) },
+                            modifier =
+                                Modifier.then(
+                                        if (compact) Modifier.fillMaxWidth()
+                                        else Modifier.widthIn(max = DetailContentMaxWidth).fillMaxWidth(),
+                                    )
+                                    .padding(start = paddingStart, end = paddingEnd),
+                            downloadProgress = episodeProgress[episode.id],
+                            onPlayClick =
+                                if (episode.canPlay) {
+                                    {
+                                        // CE (#1145): cast when a receiver is connected.
+                                        if (
+                                            !castPlayback.play(
+                                                episode.id,
+                                                ItemKind.EPISODE,
+                                                false,
+                                                null,
+                                                shuffle = false,
+                                            )
+                                        ) {
+                                            context.playDownloadedItem(episode)
+                                        }
                                     }
-                                }
-                            } else null,
-                        onDownloadClick =
-                            episodeRowDownloadClick(
-                                episode = episode,
-                                removalPending = episode.id in undo.hiddenIds,
-                            ) {
-                                episodeQualityTarget = episode
+                                } else null,
+                            onDownloadClick =
+                                episodeRowDownloadClick(
+                                    episode = episode,
+                                    removalPending = episode.id in undo.hiddenIds,
+                                ) {
+                                    episodeQualityTarget = episode
+                                },
+                            onDownloadCancelClick = {
+                                removeDownload(episode, CoreR.string.download_cancelled)
                             },
-                        onDownloadCancelClick = {
-                            removeDownload(episode, CoreR.string.download_cancelled)
-                        },
-                        onDownloadRetryClick = {
-                            onAction(SeasonAction.RetryEpisodeDownload(episode))
-                        },
-                        onDownloadRemoveClick = {
-                            removeDownload(episode, CoreR.string.download_removed)
-                        },
-                    )
+                            onDownloadRetryClick = {
+                                onAction(SeasonAction.RetryEpisodeDownload(episode))
+                            },
+                            onDownloadRemoveClick = {
+                                removeDownload(episode, CoreR.string.download_removed)
+                            },
+                        )
+                    }
                 }
             }
         }

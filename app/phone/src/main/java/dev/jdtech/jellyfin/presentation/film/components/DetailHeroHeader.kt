@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
@@ -64,6 +66,7 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import dev.jdtech.jellyfin.core.R as CoreR
@@ -84,15 +87,50 @@ import dev.jdtech.jellyfin.presentation.cast.CastTopBarButton
 import dev.jdtech.jellyfin.presentation.theme.spacings
 import dev.jdtech.jellyfin.presentation.utils.Layout
 import dev.jdtech.jellyfin.presentation.utils.LocalServerStatus
+import dev.jdtech.jellyfin.presentation.utils.WidthClass
+import dev.jdtech.jellyfin.presentation.utils.currentWidthClass
 import dev.jdtech.jellyfin.presentation.utils.drawFadeIntoPage
 import dev.jdtech.jellyfin.presentation.utils.parallaxLayoutModifier
 import dev.jdtech.jellyfin.presentation.utils.rememberSafePadding
 import dev.jdtech.jellyfin.utils.copyOnLongClick
 
+/** Maximum width of the centred detail body column on landscape and tablet screens. */
+val DetailContentMaxWidth: Dp = 640.dp
+
+/** Maximum width of the Play button and circular action row on landscape and tablet screens. */
+val DetailActionsMaxWidth: Dp = 440.dp
+
+private val DetailLogoMaxWidth: Dp = 560.dp
+
 /**
- * Edge-to-edge backdrop header (~40% screen height) for phone Movie and Show detail pages.
- * Smoothly fades into [pageColor] at the bottom with the item's Jellyfin logo (or centered text
- * title fallback) centred over the fade.
+ * Centres detail page content with a comfortable maximum width on wide screens (phone landscape,
+ * tablets, unfolded foldables) while keeping compact portrait phones full-width and unchanged.
+ */
+@Composable
+fun DetailCenteredContent(
+    paddingStart: Dp,
+    paddingEnd: Dp,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val compact = currentWidthClass() == WidthClass.Compact
+    Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        Column(
+            modifier =
+                Modifier.then(
+                        if (compact) Modifier.fillMaxWidth()
+                        else Modifier.widthIn(max = DetailContentMaxWidth).fillMaxWidth(),
+                    )
+                    .padding(start = paddingStart, end = paddingEnd),
+            content = content,
+        )
+    }
+}
+
+/**
+ * Edge-to-edge backdrop header for Movie, Show, Season, and Episode detail pages. Smoothly fades
+ * into [pageColor] at the bottom with the item's Jellyfin logo (or centred text title fallback)
+ * centred over the fade.
  */
 @Composable
 fun DetailHeroHeader(
@@ -158,28 +196,34 @@ private fun DetailHeroHeaderBase(
     onBitmapLoaded: (Bitmap) -> Unit,
 ) {
     val safePadding = rememberSafePadding()
+    val compact = currentWidthClass() == WidthClass.Compact
     var logoFailed by remember(item.id, logoUri) { mutableStateOf(false) }
 
     if (!artwork.hasArtwork) {
-        Column(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .padding(
-                        start = safePadding.start + MaterialTheme.spacings.default,
-                        top = safePadding.top + Layout.topBarHeight + MaterialTheme.spacings.medium,
-                        end = safePadding.end + MaterialTheme.spacings.default,
-                        bottom = MaterialTheme.spacings.medium,
-                    ),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            DetailLogoOrTitle(
-                name = fallbackTitle,
-                originalTitle = originalTitle,
-                logoUri = logoUri,
-                logoFailed = logoFailed,
-                onLogoError = { logoFailed = true },
-                onClick = onLogoClick,
-            )
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+            Column(
+                modifier =
+                    Modifier.then(
+                            if (compact) Modifier.fillMaxWidth()
+                            else Modifier.widthIn(max = DetailLogoMaxWidth).fillMaxWidth(),
+                        )
+                        .padding(
+                            start = safePadding.start + MaterialTheme.spacings.default,
+                            top = safePadding.top + Layout.topBarHeight + MaterialTheme.spacings.medium,
+                            end = safePadding.end + MaterialTheme.spacings.default,
+                            bottom = MaterialTheme.spacings.medium,
+                        ),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                DetailLogoOrTitle(
+                    name = fallbackTitle,
+                    originalTitle = originalTitle,
+                    logoUri = logoUri,
+                    logoFailed = logoFailed,
+                    onLogoError = { logoFailed = true },
+                    onClick = onLogoClick,
+                )
+            }
         }
         return
     }
@@ -187,7 +231,12 @@ private fun DetailHeroHeaderBase(
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val windowHeight =
             with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
-        val headerHeight = maxOf(240.dp, windowHeight * 0.40f)
+        val headerHeight =
+            if (compact) {
+                maxOf(240.dp, windowHeight * 0.40f)
+            } else {
+                maxOf(220.dp, (windowHeight * 0.40f).coerceAtMost(460.dp))
+            }
 
         Box(modifier = Modifier.fillMaxWidth().height(headerHeight).clipToBounds()) {
             ArtworkBackdrop(
@@ -206,7 +255,10 @@ private fun DetailHeroHeaderBase(
             Column(
                 modifier =
                     Modifier.align(Alignment.BottomCenter)
-                        .fillMaxWidth()
+                        .then(
+                            if (compact) Modifier.fillMaxWidth()
+                            else Modifier.widthIn(max = DetailLogoMaxWidth).fillMaxWidth(),
+                        )
                         .padding(
                             start = safePadding.start + MaterialTheme.spacings.default,
                             end = safePadding.end + MaterialTheme.spacings.default,
@@ -427,6 +479,11 @@ fun DetailActionButtons(
             Ticks.toMinutes(item.runtimeTicks - item.playbackPositionTicks)
         }
 
+    val compact = currentWidthClass() == WidthClass.Compact
+    val controlsModifier =
+        if (compact) Modifier.fillMaxWidth()
+        else Modifier.widthIn(max = DetailActionsMaxWidth).fillMaxWidth()
+
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -437,7 +494,7 @@ fun DetailActionButtons(
             enabled = item.canPlay && canPlay,
             shape = CircleShape,
             contentPadding = PaddingValues(vertical = 14.dp, horizontal = 24.dp),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = controlsModifier,
         ) {
             Icon(
                 painter = painterResource(CoreR.drawable.ic_play),
@@ -455,7 +512,7 @@ fun DetailActionButtons(
         }
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = controlsModifier,
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
