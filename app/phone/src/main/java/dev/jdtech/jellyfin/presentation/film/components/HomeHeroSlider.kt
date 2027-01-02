@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -58,6 +59,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -77,6 +79,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil3.SingletonImageLoader
+import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import dev.jdtech.jellyfin.core.R as CoreR
 import dev.jdtech.jellyfin.core.presentation.dummy.dummyMovies
@@ -100,6 +103,16 @@ import kotlinx.coroutines.flow.first
 internal const val HERO_AUTO_ADVANCE_MS = 5000L
 internal const val HERO_SLIDE_TRANSITION_MS = 550
 internal const val HERO_INDICATORS_TAG = "home_hero_indicators"
+internal const val HERO_LOGO_TAG = "home_hero_logo"
+private val HERO_LOGO_MAX_WIDTH = 260.dp
+private val HERO_LOGO_MIN_HEIGHT = 48.dp
+private val HERO_LOGO_MAX_HEIGHT = 76.dp
+
+internal fun heroLogoUri(item: Item): String? =
+    when (item) {
+        is Episode -> item.images.showLogo
+        else -> item.images.logo
+    }?.takeIf { it.isNotBlank() }
 
 internal fun heroVirtualPageCount(itemCount: Int): Int =
     if (itemCount > 1) Int.MAX_VALUE else itemCount.coerceAtLeast(0)
@@ -265,20 +278,23 @@ private fun HomeHeroSliderContent(
     val currentArtwork = rememberArtworkState(currentItem, ArtworkPlacement.Carousel)
     LightStatusBarWhile(isAtTop && underStatusBar && currentArtwork.hasArtwork)
 
-    // Preload the next slide's backdrop so transitions are instant.
+    // Preload the next slide's backdrop and logo so transitions are instant.
     val hideStill = LocalSpoilers.current.hides(items.getOrNull(heroNextLogicalIndex(settledLogicalIndex, items.size)))
     LaunchedEffect(settledLogicalIndex, items, hideStill) {
         if (items.size <= 1) return@LaunchedEffect
         val nextItem = items[heroNextLogicalIndex(settledLogicalIndex, items.size)]
-        val nextUri =
-            artworkSources(nextItem, ArtworkPlacement.Carousel, hideStill = hideStill)
-                .firstOrNull()
-                ?.uri
-                ?.resolveIn(context)
-                ?.toString()
-                ?: return@LaunchedEffect
-        SingletonImageLoader.get(context)
-            .enqueue(ImageRequest.Builder(context).data(nextUri).build())
+        val loader = SingletonImageLoader.get(context)
+        artworkSources(nextItem, ArtworkPlacement.Carousel, hideStill = hideStill)
+            .firstOrNull()
+            ?.uri
+            ?.resolveIn(context)
+            ?.toString()
+            ?.let { nextUri ->
+                loader.enqueue(ImageRequest.Builder(context).data(nextUri).build())
+            }
+        heroLogoUri(nextItem)?.resolveIn(context)?.let { nextLogoUri ->
+            loader.enqueue(ImageRequest.Builder(context).data(nextLogoUri).build())
+        }
     }
 
     // Progress animates via Animatable and is read only inside HeroPageIndicators' drawBehind.
@@ -406,11 +422,14 @@ private fun HomeHeroSlide(
     canFocus: Boolean,
     pageOffsetProvider: () -> Float,
 ) {
+    val context = LocalContext.current
     val background = MaterialTheme.colorScheme.background
     val darkTheme = background.luminance() < 0.5f
     val starColor = if (darkTheme) Color(0xFFF5C518) else Color(0xFFE09F00)
     val artwork = rememberArtworkState(item, ArtworkPlacement.Carousel)
     val metadata = remember(item) { extractHeroMetadata(item) }
+    val logoUri = remember(item) { heroLogoUri(item) }
+    var logoFailed by remember(item.id, logoUri) { mutableStateOf(false) }
 
     Box(
         modifier =
@@ -481,13 +500,29 @@ private fun HomeHeroSlide(
                     },
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(
-                text = item.name,
-                color = MaterialTheme.colorScheme.onBackground,
-                style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Bold),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            if (logoUri != null && !logoFailed) {
+                AsyncImage(
+                    model = logoUri.resolveIn(context),
+                    contentDescription = item.name,
+                    contentScale = ContentScale.Fit,
+                    alignment = Alignment.BottomStart,
+                    onError = { logoFailed = true },
+                    modifier =
+                        Modifier.widthIn(max = HERO_LOGO_MAX_WIDTH)
+                            .fillMaxWidth()
+                            .heightIn(min = HERO_LOGO_MIN_HEIGHT, max = HERO_LOGO_MAX_HEIGHT)
+                            .testTag(HERO_LOGO_TAG),
+                )
+            } else {
+                Text(
+                    text = item.name,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    style =
+                        MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Bold),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
 
             if (!metadata.isEmpty) {
                 Row(

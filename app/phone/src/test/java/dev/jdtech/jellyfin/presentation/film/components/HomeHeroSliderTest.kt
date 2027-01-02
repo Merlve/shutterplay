@@ -1,29 +1,35 @@
 package dev.jdtech.jellyfin.presentation.film.components
 
 import android.app.Application
+import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
 import androidx.compose.ui.unit.dp
+import dev.jdtech.jellyfin.core.presentation.dummy.dummyEpisode
 import dev.jdtech.jellyfin.core.presentation.dummy.dummyMovie
 import dev.jdtech.jellyfin.core.presentation.dummy.dummyShow
+import dev.jdtech.jellyfin.domain.catalog.model.ItemImages
 import dev.jdtech.jellyfin.domain.common.model.toItemId
 import dev.jdtech.jellyfin.domain.common.rule.Ticks
 import dev.jdtech.jellyfin.film.presentation.home.HomeAction
 import dev.jdtech.jellyfin.presentation.theme.FindroidTheme
+import java.io.File
 import java.time.LocalDateTime
 import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.junit.jupiter.RobolectricExtension
 
@@ -212,5 +218,52 @@ class HomeHeroSliderTest {
             mainClock.advanceTimeBy(3_000L)
             mainClock.advanceTimeByFrame()
             assertEquals(baselineRecompositions, parentRecompositions)
+        }
+
+    @Test
+    fun `heroLogoUri selects item logo or showLogo and ignores blank values`() {
+        assertNull(heroLogoUri(firstItem))
+        assertNull(heroLogoUri(firstItem.copy(images = ItemImages(logo = "   "))))
+        assertEquals(
+            "https://example.test/logo.png",
+            heroLogoUri(firstItem.copy(images = ItemImages(logo = "https://example.test/logo.png"))),
+        )
+        assertEquals(
+            "https://example.test/show-logo.png",
+            heroLogoUri(
+                dummyEpisode.copy(images = ItemImages(showLogo = "https://example.test/show-logo.png")),
+            ),
+        )
+    }
+
+    @Test
+    fun `displays logo image instead of title text when item has a logo`() =
+        runAndroidComposeUiTest<ComponentActivity> {
+            val logoFile = File(RuntimeEnvironment.getApplication().cacheDir, "hero-test-logo.png")
+            val bitmap = Bitmap.createBitmap(80, 24, Bitmap.Config.ARGB_8888)
+            logoFile.outputStream().use { out ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+            }
+            bitmap.recycle()
+
+            val itemWithLogo =
+                firstItem.copy(images = ItemImages(logo = "file://${logoFile.absolutePath}"))
+
+            mainClock.autoAdvance = false
+            setContent {
+                FindroidTheme {
+                    HomeHeroSlider(
+                        items = listOf(itemWithLogo),
+                        itemsPadding = PaddingValues(horizontal = 24.dp),
+                        onAction = {},
+                    )
+                }
+            }
+            mainClock.advanceTimeByFrame()
+
+            onNodeWithTag(HERO_LOGO_TAG).assertIsDisplayed()
+            onNodeWithContentDescription("You're Nothing Special").assertIsDisplayed()
+            onNodeWithText("You're Nothing Special").assertDoesNotExist()
+            onNodeWithText("5.6").assertIsDisplayed()
         }
 }

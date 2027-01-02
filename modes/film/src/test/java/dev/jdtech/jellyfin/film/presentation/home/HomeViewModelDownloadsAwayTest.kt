@@ -434,12 +434,12 @@ class HomeViewModelDownloadsAwayTest {
 
             // The rows the store answered get their one more try.
             unanswered.clear()
-            val readsBefore = reads.count { it == "suggestions" }
+            val readsBefore = reads.count { it == "resume" }
             advanceTimeBy(ServerAwayReload.STORE_RETRY_DELAY_MS + 1)
             runCurrent()
-            assertEquals(readsBefore + 1, reads.count { it == "suggestions" })
+            assertEquals(readsBefore + 1, reads.count { it == "resume" })
             advanceUntilIdle()
-            assertEquals(readsBefore + 1, reads.count { it == "suggestions" })
+            assertEquals(readsBefore + 1, reads.count { it == "resume" })
             assertEquals(serverRows, state.shown())
         }
 

@@ -48,6 +48,7 @@ open class HomeCache internal constructor(private val dir: File) {
         val nextUp: HomeItem.Section?,
         val views: List<HomeItem.ViewItem>,
         val rowOrder: List<String>,
+        val suggestionsFetchedAt: Long? = null,
     )
 
     open suspend fun read(serverId: ServerId, userId: UserId): Rows? =
@@ -57,9 +58,10 @@ open class HomeCache internal constructor(private val dir: File) {
                 if (!file.exists()) return@withContext null
                 val json = JSONObject(file.readText())
                 if (json.optInt("version") != VERSION) return@withContext null
+                val suggestionsObj = json.optJSONObject("suggestions")
                 Rows(
                     suggestions =
-                        json.optJSONObject("suggestions")?.let { obj ->
+                        suggestionsObj?.let { obj ->
                             HomeItem.Suggestions(obj.getString("id").toItemId(), items(obj))
                         },
                     resume =
@@ -80,6 +82,7 @@ open class HomeCache internal constructor(private val dir: File) {
                             )
                         },
                     rowOrder = json.getJSONArray("rowOrder").strings(),
+                    suggestionsFetchedAt = suggestionsObj?.optLongOrNull("fetchedAt"),
                 )
             } catch (e: Exception) {
                 // A file that doesn't parse is a cache miss, not an error.
@@ -108,10 +111,12 @@ open class HomeCache internal constructor(private val dir: File) {
                             ),
                         )
                 state.suggestionsSection?.let {
-                    json.put(
-                        "suggestions",
-                        JSONObject().put("id", it.id.asString()).put("items", items(it.items)),
-                    )
+                    val suggestionsJson =
+                        JSONObject().put("id", it.id.asString()).put("items", items(it.items))
+                    state.suggestionsFetchedAt?.let { fetchedAt ->
+                        suggestionsJson.put("fetchedAt", fetchedAt)
+                    }
+                    json.put("suggestions", suggestionsJson)
                 }
                 state.resumeSection?.let { json.put("resume", sectionJson(it)) }
                 state.nextUpSection?.let { json.put("nextUp", sectionJson(it)) }
@@ -170,8 +175,22 @@ open class HomeCache internal constructor(private val dir: File) {
             is Movie ->
                 obj.put("kind", "movie")
                     .put("year", item.productionYear ?: JSONObject.NULL)
+                    .put(
+                        "communityRating",
+                        item.communityRating?.takeIf { it.isFinite() }?.toDouble()
+                            ?: JSONObject.NULL,
+                    )
+                    .put("officialRating", item.officialRating ?: JSONObject.NULL)
                     .put("movieKind", item.kind.serialName)
-            is Show -> obj.put("kind", "show").put("year", item.productionYear ?: JSONObject.NULL)
+            is Show ->
+                obj.put("kind", "show")
+                    .put("year", item.productionYear ?: JSONObject.NULL)
+                    .put(
+                        "communityRating",
+                        item.communityRating?.takeIf { it.isFinite() }?.toDouble()
+                            ?: JSONObject.NULL,
+                    )
+                    .put("officialRating", item.officialRating ?: JSONObject.NULL)
             is Episode ->
                 obj.put("kind", "episode")
                     .put("index", item.indexNumber)
@@ -211,8 +230,8 @@ open class HomeCache internal constructor(private val dir: File) {
                     premiereDate = null,
                     people = emptyList(),
                     genres = emptyList(),
-                    communityRating = null,
-                    officialRating = null,
+                    communityRating = obj.optFloatOrNull("communityRating"),
+                    officialRating = obj.optStringOrNull("officialRating"),
                     status = "",
                     productionYear = year,
                     endDate = null,
@@ -243,8 +262,8 @@ open class HomeCache internal constructor(private val dir: File) {
                     genres = emptyList(),
                     people = emptyList(),
                     runtimeTicks = obj.getLong("runtime"),
-                    communityRating = null,
-                    officialRating = null,
+                    communityRating = obj.optFloatOrNull("communityRating"),
+                    officialRating = obj.optStringOrNull("officialRating"),
                     status = "",
                     productionYear = year,
                     endDate = null,
@@ -311,6 +330,15 @@ open class HomeCache internal constructor(private val dir: File) {
     }
 
     private fun JSONObject.optIntOrNull(key: String): Int? = if (isNull(key)) null else getInt(key)
+
+    private fun JSONObject.optLongOrNull(key: String): Long? =
+        if (isNull(key)) null else getLong(key)
+
+    private fun JSONObject.optFloatOrNull(key: String): Float? =
+        if (isNull(key)) null else getDouble(key).toFloat()
+
+    private fun JSONObject.optStringOrNull(key: String): String? =
+        if (isNull(key)) null else getString(key)
 
     private fun JSONArray.objects(): List<JSONObject> = List(length()) { getJSONObject(it) }
 

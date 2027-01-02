@@ -9,6 +9,7 @@ data class HomeState(
     val server: Server? = null,
     val user: User? = null,
     val suggestionsSection: HomeItem.Suggestions? = null,
+    val suggestionsFetchedAt: Long? = null,
     val resumeSection: HomeItem.Section? = null,
     val nextUpSection: HomeItem.Section? = null,
     val views: List<HomeItem.ViewItem> = emptyList(),
@@ -38,6 +39,7 @@ data class HomeState(
     fun withoutRows(): HomeState =
         copy(
             suggestionsSection = null,
+            suggestionsFetchedAt = null,
             resumeSection = null,
             nextUpSection = null,
             views = emptyList(),

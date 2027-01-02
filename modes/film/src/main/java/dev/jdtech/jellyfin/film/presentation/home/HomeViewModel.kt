@@ -34,6 +34,8 @@ import dev.jdtech.jellyfin.models.HomeItem
 import dev.jdtech.jellyfin.models.HomeSection
 import dev.jdtech.jellyfin.models.UiText
 import dev.jdtech.jellyfin.utils.toView
+import java.time.Instant
+import java.time.ZoneId
 import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import kotlin.coroutines.AbstractCoroutineContextElement
@@ -78,6 +80,8 @@ internal constructor(
      * its test.
      */
     private val loadDispatcher: CoroutineDispatcher,
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val zoneId: () -> ZoneId = ZoneId::systemDefault,
 ) : ViewModel() {
     @Inject
     constructor(
@@ -119,7 +123,41 @@ internal constructor(
         /** CE (#810): see [clientActsFor]. */
         private const val CLIENT_SWITCH_WAIT_MS = 3_000L
         private const val CLIENT_SWITCH_POLL_MS = 20L
+
+        /** Local hour (06:00) at which daily cached suggestions roll over to a new set. */
+        internal const val SUGGESTIONS_RESET_HOUR = 6
+
+        internal fun currentSuggestionsWindowStartMillis(
+            nowMillis: Long,
+            zone: ZoneId = ZoneId.systemDefault(),
+        ): Long {
+            val now = Instant.ofEpochMilli(nowMillis).atZone(zone)
+            val todayAtReset = now.toLocalDate().atTime(SUGGESTIONS_RESET_HOUR, 0).atZone(zone)
+            val windowStart =
+                if (now.isBefore(todayAtReset)) {
+                    now.toLocalDate().minusDays(1).atTime(SUGGESTIONS_RESET_HOUR, 0).atZone(zone)
+                } else {
+                    todayAtReset
+                }
+            return windowStart.toInstant().toEpochMilli()
+        }
+
+        internal fun isSuggestionsFreshForToday(
+            fetchedAtMillis: Long?,
+            nowMillis: Long,
+            zone: ZoneId = ZoneId.systemDefault(),
+        ): Boolean {
+            if (fetchedAtMillis == null || fetchedAtMillis > nowMillis) return false
+            return fetchedAtMillis >= currentSuggestionsWindowStartMillis(nowMillis, zone)
+        }
     }
+
+    private data class CachedSuggestions(
+        val serverId: ServerId?,
+        val userId: UserId?,
+        val section: HomeItem.Suggestions,
+        val fetchedAt: Long,
+    )
 
     private val reloadPolicy = ReloadPolicy(dataChanges)
     private val serverAwayReload = ServerAwayReload()
@@ -136,6 +174,7 @@ internal constructor(
      * value, so a load a switch overtook cannot pair one user's list with another user's key.
      */
     @Volatile private var cachedLibraries: Pair<Pair<ServerId?, UserId?>, List<Library>>? = null
+    @Volatile private var dailySuggestions: CachedSuggestions? = null
     private var cacheChecked = false
 
     /**
@@ -219,6 +258,7 @@ internal constructor(
         loadJob?.cancel()
         storeRetryJob?.cancel()
         loadingRows = false
+        dailySuggestions = null
         cacheChecked = false
         _state.value =
             HomeState(
@@ -349,19 +389,20 @@ internal constructor(
         var storeAnswered = false
         try {
             server = currentServer.get()?.let { serverId -> loadServerName(serverId) }
+            var currentUserId: UserId? = null
             if (server != null) {
                 val user = logFailure("user") { storedUsers.currentUser(server.id) }
+                currentUserId = user.getOrNull()?.id
                 updateState { it.copy(user = user.getOrNull()) }
                 // CE (#810): a login or switch writes Room before it switches the client, so a
                 // load that a new current user started can be early: what it fetched would be the
                 // previous user's rows under the new user's name.
-                val userId = user.getOrNull()?.id
-                if (userId != null && !clientActsFor(userId)) {
+                if (currentUserId != null && !clientActsFor(currentUserId)) {
                     Timber.w("The client is not signed in as the current user: no Home load")
                     updateState { it.copy(isLoading = false) }
                     return
                 }
-                showCachedRows(server.id, user.getOrNull()?.id)
+                showCachedRows(server.id, currentUserId)
             }
             // CE (#142): the rows this user chose for this server, in their order.
             val stored = homeRowsStore.read(HomeRowsProfile.of(server))
@@ -390,7 +431,11 @@ internal constructor(
                     awaitAll(
                         async {
                             logFailure("suggestions") {
-                                loadSuggestions(show(HomeRowType.SUGGESTIONS))
+                                loadSuggestions(
+                                    show = show(HomeRowType.SUGGESTIONS),
+                                    serverId = server?.id,
+                                    userId = currentUserId,
+                                )
                             }
                         },
                         async {
@@ -412,6 +457,7 @@ internal constructor(
             val error = errorIfAllFailed(rows)
             val answers = rows.mapNotNull { it.getOrNull() }
             val storedRows = answers.filterIsInstance<RowAnswer.FromStore>()
+            val cachedRows = answers.filterIsInstance<RowAnswer.Cached>()
             storeAnswered = storedRows.isNotEmpty()
             // CE (#1054): Home is the downloads when the store answered and the server answered no
             // row. Their rows come on screen together, in place of whatever was there: the server's
@@ -426,7 +472,10 @@ internal constructor(
                         storedRows
                             .fold(it.withoutRows()) { state, row -> row.show(state) }
                             .copy(downloadsOnly = true, error = null)
-                    else -> it.copy(error = null)
+                    else ->
+                        cachedRows
+                            .fold(it.forServerRows()) { state, row -> row.show(state) }
+                            .copy(error = null)
                 }
             }
             loaded = error == null
@@ -524,12 +573,28 @@ internal constructor(
             return
         }
         val rows = cache.read(serverId, userId) ?: return
+        val cachedSuggestions = rows.suggestions
+        val cachedFetchedAt = rows.suggestionsFetchedAt
+        if (
+            cachedSuggestions != null &&
+                cachedSuggestions.items.isNotEmpty() &&
+                cachedFetchedAt != null
+        ) {
+            dailySuggestions =
+                CachedSuggestions(
+                    serverId = serverId,
+                    userId = userId,
+                    section = cachedSuggestions,
+                    fetchedAt = cachedFetchedAt,
+                )
+        }
         updateState {
             if (!it.isEmpty) {
                 it
             } else {
                 it.copy(
                     suggestionsSection = rows.suggestions,
+                    suggestionsFetchedAt = rows.suggestionsFetchedAt,
                     resumeSection = rows.resume,
                     nextUpSection = rows.nextUp,
                     views = rows.views,
@@ -573,6 +638,12 @@ internal constructor(
          * [runLoad] does once every row is in and none of them is the server's.
          */
         class FromStore(val show: (HomeState) -> HomeState) : RowAnswer
+
+        /**
+         * Kept from today's daily cache without asking the server. Applied when the load succeeds
+         * online so an offline error or downloads-only switch still takes precedence.
+         */
+        class Cached(val show: (HomeState) -> HomeState) : RowAnswer
     }
 
     /**
@@ -587,11 +658,15 @@ internal constructor(
 
     /**
      * The first error, if no row loaded. Each row reports whether it asked at all, so rows turned
-     * off in settings don't count as having loaded.
+     * off in settings or reused from the daily cache don't count as having loaded or failed.
      */
     private fun errorIfAllFailed(rows: List<Result<RowAnswer>>): Exception? {
-        val attempted = rows.filter { it.getOrNull() != RowAnswer.NotAsked }
-        return if (attempted.all { it.isFailure }) {
+        val attempted =
+            rows.filter {
+                val answer = it.getOrNull()
+                answer != RowAnswer.NotAsked && answer !is RowAnswer.Cached
+            }
+        return if (attempted.isNotEmpty() && attempted.all { it.isFailure }) {
             attempted.firstOrNull()?.exceptionOrNull() as Exception?
         } else {
             null
@@ -606,11 +681,49 @@ internal constructor(
         return server
     }
 
-    private suspend fun loadSuggestions(show: Boolean): RowAnswer {
+    private suspend fun loadSuggestions(
+        show: Boolean,
+        serverId: ServerId?,
+        userId: UserId?,
+    ): RowAnswer {
         Timber.i("Loading suggestions")
         if (!show) {
-            updateState { it.copy(suggestionsSection = null) }
+            updateState { it.copy(suggestionsSection = null, suggestionsFetchedAt = null) }
             return RowAnswer.NotAsked
+        }
+
+        if (serverAway != true) {
+            if (
+                dailySuggestions == null &&
+                    !cacheChecked &&
+                    serverId != null &&
+                    userId != null &&
+                    homeSettings.cacheRows
+            ) {
+                cacheChecked = true
+                homeCache?.read(serverId, userId)?.let { rows ->
+                    val cached = rows.suggestions
+                    val fetchedAt = rows.suggestionsFetchedAt
+                    if (cached != null && cached.items.isNotEmpty() && fetchedAt != null) {
+                        dailySuggestions = CachedSuggestions(serverId, userId, cached, fetchedAt)
+                    }
+                }
+            }
+            val cached =
+                dailySuggestions?.takeIf {
+                    it.serverId == serverId &&
+                        it.userId == userId &&
+                        it.section.items.isNotEmpty() &&
+                        isSuggestionsFreshForToday(it.fetchedAt, clock(), zoneId())
+                }
+            if (cached != null) {
+                return RowAnswer.Cached {
+                    it.copy(
+                        suggestionsSection = cached.section,
+                        suggestionsFetchedAt = cached.fetchedAt,
+                    )
+                }
+            }
         }
 
         val result = lists.getSuggestions()
@@ -621,8 +734,18 @@ internal constructor(
             } else {
                 HomeItem.Suggestions(id = UUID_SUGGESTIONS, items = result.items)
             }
+        val fetchedAt =
+            if (!result.fromStore && section != null) {
+                clock().also { now ->
+                    dailySuggestions = CachedSuggestions(serverId, userId, section, now)
+                }
+            } else {
+                null
+            }
 
-        return answered(result.fromStore) { it.copy(suggestionsSection = section) }
+        return answered(result.fromStore) {
+            it.copy(suggestionsSection = section, suggestionsFetchedAt = fetchedAt)
+        }
     }
 
     private suspend fun loadResumeItems(show: Boolean): RowAnswer {

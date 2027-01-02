@@ -97,6 +97,34 @@ class HomeCacheIdsTest {
             assertEquals(ItemKind.MOVIE, (old.suggestions!!.items.single() as Movie).kind)
         }
 
+    @Test
+    fun `suggestions fetchedAt, ratings and logo image round-trip through HomeCache`() =
+        runBlocking {
+            val movie =
+                dummyMovie.copy(
+                    id = MOVIE.toItemId(),
+                    communityRating = 8.4f,
+                    officialRating = "PG-13",
+                    images = dummyMovie.images.copy(logo = "https://example.test/logo.png"),
+                )
+            val fetchedAt = 1_798_880_400_000L
+            cache.write(
+                "server".toServerId(),
+                USER.toUserId(),
+                HomeState(
+                    suggestionsSection = HomeItem.Suggestions(SECTION.toItemId(), listOf(movie)),
+                    suggestionsFetchedAt = fetchedAt,
+                ),
+            )
+
+            val read = cache.read("server".toServerId(), USER.toUserId())!!
+            assertEquals(fetchedAt, read.suggestionsFetchedAt)
+            val restored = read.suggestions!!.items.single() as Movie
+            assertEquals(8.4f, restored.communityRating)
+            assertEquals("PG-13", restored.officialRating)
+            assertEquals("https://example.test/logo.png", restored.images.logo)
+        }
+
     private companion object {
         const val MOVIE = "3f2504e0-4f89-11d3-9a0c-0305e82c3301"
         const val USER = "0f8fad5b-d9cb-469f-a165-70867728950e"
