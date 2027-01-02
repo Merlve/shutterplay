@@ -343,6 +343,7 @@ class PlayerActivity : BasePlayerActivity() {
         val below =
             listOf<View?>(
                 playerView.findViewById(R.id.lower_controls),
+                playerView.findViewById(R.id.buffering_overlay),
                 playerView.findViewById(R.id.locked_player_view),
                 binding.gesturePanels,
                 binding.episodeSheet,
@@ -870,9 +871,11 @@ class PlayerActivity : BasePlayerActivity() {
         }
 
         val playerControls = binding.playerView.findViewById<View>(R.id.player_controls)
+        val topBar = binding.playerView.findViewById<View>(R.id.top_bar)
+        val seekRow = binding.playerView.findViewById<View>(R.id.seek_row)
         val lockedControls = binding.playerView.findViewById<View>(R.id.locked_player_view)
 
-        configureInsets(playerControls)
+        configureMainControlsInsets(playerControls, topBar, seekRow)
         configureInsets(lockedControls)
 
         // CE (R9): the tabletop margins depend on the player's height, which changes without a

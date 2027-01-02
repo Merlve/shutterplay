@@ -32,13 +32,6 @@
                 android:scaleType="fitXY"
                 tools:ignore="ContentDescription" />
 
-            <ProgressBar
-                android:id="@id/exo_buffering"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:indeterminate="true" />
-
             <TextView
                 android:id="@id/exo_error_message"
                 android:layout_width="wrap_content"
@@ -79,6 +72,33 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         app:animation_enabled="false"/>
+
+    <!-- Shares the exact same full-window bounds (and tabletop margin) as lower_controls so the
+         buffering ring orbits around exo_play_pause at the same centre whether controls are shown
+         or hidden, across both landscape rotations and screens without a cutout. -->
+    <FrameLayout
+        android:id="@+id/buffering_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clickable="false"
+        android:focusable="false">
+
+        <com.google.android.material.progressindicator.CircularProgressIndicator
+            android:id="@id/exo_buffering"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:clickable="false"
+            android:focusable="false"
+            android:indeterminate="true"
+            app:indicatorColor="?attr/colorPrimary"
+            app:indicatorInset="0dp"
+            app:indicatorSize="76dp"
+            app:trackColor="@android:color/transparent"
+            app:trackCornerRadius="2dp"
+            app:trackThickness="3dp" />
+
+    </FrameLayout>
 
     <Button
         android:id="@+id/btn_skip_segment"

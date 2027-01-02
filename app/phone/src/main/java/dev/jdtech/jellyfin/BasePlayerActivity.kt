@@ -1,5 +1,6 @@
 package dev.jdtech.jellyfin
 
+import android.graphics.Rect
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
@@ -137,6 +138,30 @@ abstract class BasePlayerActivity : AppCompatActivity() {
 
         window.attributes.layoutInDisplayCutoutMode =
             WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+    }
+
+    protected fun configureMainControlsInsets(
+        playerControls: View,
+        topBar: View,
+        seekRow: View,
+    ) {
+        val topBase =
+            Rect(topBar.paddingLeft, topBar.paddingTop, topBar.paddingRight, topBar.paddingBottom)
+        val seekBase =
+            Rect(
+                seekRow.paddingLeft,
+                seekRow.paddingTop,
+                seekRow.paddingRight,
+                seekRow.paddingBottom,
+            )
+        playerControls.setOnApplyWindowInsetsListener { _, windowInsets ->
+            val insets =
+                playerControlsInsets(
+                    WindowInsetsCompat.toWindowInsetsCompat(windowInsets, playerControls),
+                )
+            applyEdgeBarInsets(topBar, topBase, seekRow, seekBase, insets)
+            return@setOnApplyWindowInsetsListener windowInsets
+        }
     }
 
     protected fun configureInsets(playerControls: View) {

@@ -1,11 +1,15 @@
 package dev.jdtech.jellyfin
 
 import android.app.Application
+import android.graphics.Rect
 import android.view.LayoutInflater
 import android.view.View
+import android.view.View.MeasureSpec
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.ImageButton
 import androidx.appcompat.view.ContextThemeWrapper
+import androidx.core.graphics.Insets
 import androidx.test.core.app.ApplicationProvider
 import dev.jdtech.jellyfin.core.R as CoreR
 import dev.jdtech.jellyfin.domain.common.model.toItemId
@@ -205,5 +209,76 @@ class PlayerControlsStyleTest {
         assertTrue(playPause.layoutParams.width > prev.layoutParams.width)
         assertNull(playPause.backgroundTintList)
         assertNotNull(root.findViewById<ImageButton>(R.id.btn_unlock))
+    }
+
+    @Test
+    fun `buffering ring and play pause share exact centre across cutouts and hidden controls`() {
+        val themedContext = ContextThemeWrapper(context, CoreR.style.Theme_Findroid_Player)
+        val container = FrameLayout(themedContext)
+        LayoutInflater.from(themedContext).inflate(R.layout.exo_player_view, container, true)
+        val controller = container.findViewById<ViewGroup>(androidx.media3.ui.R.id.exo_controller)
+
+        val topBar = container.findViewById<View>(R.id.top_bar)
+        val seekRow = container.findViewById<View>(R.id.seek_row)
+        val playPause = container.findViewById<View>(R.id.exo_play_pause)
+        val buffering = container.findViewById<View>(androidx.media3.ui.R.id.exo_buffering)
+
+        val topBase =
+            Rect(topBar.paddingLeft, topBar.paddingTop, topBar.paddingRight, topBar.paddingBottom)
+        val seekBase =
+            Rect(
+                seekRow.paddingLeft,
+                seekRow.paddingTop,
+                seekRow.paddingRight,
+                seekRow.paddingBottom,
+            )
+
+        fun layoutAt(width: Int, height: Int, insets: Insets) {
+            applyEdgeBarInsets(topBar, topBase, seekRow, seekBase, insets)
+            container.measure(
+                MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY),
+            )
+            container.layout(0, 0, width, height)
+        }
+
+        fun centerIn(view: View): Pair<Float, Float> {
+            var x = 0f
+            var y = 0f
+            var cur: View? = view
+            while (cur != null && cur !== container) {
+                x += cur.left
+                y += cur.top
+                cur = cur.parent as? View
+            }
+            return (x + view.width / 2f) to (y + view.height / 2f)
+        }
+
+        // 1. Landscape with left camera cutout.
+        layoutAt(915, 411, Insets.of(48, 0, 0, 0))
+        val leftCutoutSpinner = centerIn(buffering)
+        val leftCutoutPlay = centerIn(playPause)
+        assertEquals(leftCutoutPlay, leftCutoutSpinner)
+        assertEquals(topBase.left + 48, topBar.paddingLeft)
+        assertEquals(seekBase.left + 48, seekRow.paddingLeft)
+        // Ring orbits outside play/pause without overlapping its icon.
+        assertTrue(buffering.width > playPause.width)
+        assertTrue(buffering.height > playPause.height)
+
+        // 2. Opposite landscape rotation with right camera cutout.
+        layoutAt(915, 411, Insets.of(0, 0, 48, 0))
+        assertEquals(centerIn(playPause), centerIn(buffering))
+        assertEquals(topBase.right + 48, topBar.paddingRight)
+        assertEquals(seekBase.right + 48, seekRow.paddingRight)
+
+        // 3. Screen without a cutout.
+        layoutAt(800, 400, Insets.NONE)
+        val noCutoutSpinner = centerIn(buffering)
+        assertEquals(centerIn(playPause), noCutoutSpinner)
+
+        // 4. Hiding controls keeps the spinner at the exact same centre (no jump).
+        controller.visibility = View.GONE
+        layoutAt(800, 400, Insets.NONE)
+        assertEquals(noCutoutSpinner, centerIn(buffering))
     }
 }
