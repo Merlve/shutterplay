@@ -31,6 +31,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import org.robolectric.junit.jupiter.RobolectricExtension
 
 @ExtendWith(RobolectricExtension::class)
@@ -237,6 +238,7 @@ class HomeHeroSliderTest {
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun `displays logo image instead of title text when item has a logo`() =
         runAndroidComposeUiTest<ComponentActivity> {
             val logoFile = File(RuntimeEnvironment.getApplication().cacheDir, "hero-test-logo.png")
@@ -261,9 +263,10 @@ class HomeHeroSliderTest {
             }
             mainClock.advanceTimeByFrame()
 
-            onNodeWithTag(HERO_LOGO_TAG).assertIsDisplayed()
-            onNodeWithContentDescription("You're Nothing Special").assertIsDisplayed()
-            onNodeWithText("You're Nothing Special").assertDoesNotExist()
+            onNodeWithTag(HERO_LOGO_TAG, useUnmergedTree = true).assertIsDisplayed()
+            onNodeWithContentDescription("You're Nothing Special", useUnmergedTree = true)
+                .assertIsDisplayed()
+            onNodeWithText("You're Nothing Special", useUnmergedTree = true).assertDoesNotExist()
             onNodeWithText("5.6").assertIsDisplayed()
         }
 }
