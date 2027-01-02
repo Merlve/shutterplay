@@ -153,7 +153,7 @@ class ItemImagesTest {
         assertEquals("/images/$episodeId/primary", images.primary)
         assertEquals(oldLocalUri("images/$episodeId/primary"), images.primary)
         assertEquals(oldLocalUri("images/$episodeId/backdrop"), images.backdrop)
-        assertNull(images.logo)
+        assertEquals(oldLocalUri("images/$episodeId/logo"), images.logo)
     }
 
     @Test
