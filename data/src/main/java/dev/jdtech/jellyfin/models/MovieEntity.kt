@@ -117,5 +117,6 @@ fun MovieEntity.toLocalItemImages(itemId: ItemId): ItemImages {
     return ItemImages(
         primary = localImagePath(itemId, "primary"),
         backdrop = localImagePath(itemId, "backdrop"),
+        logo = localImagePath(itemId, "logo"),
     )
 }

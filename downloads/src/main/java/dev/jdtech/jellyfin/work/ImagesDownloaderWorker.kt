@@ -44,6 +44,7 @@ constructor(
                 listOfNotNull(
                     item.images.primary?.let { "primary" to it },
                     item.images.backdrop?.let { "backdrop" to it },
+                    item.images.logo?.let { "logo" to it },
                 )
             if (uris.isEmpty()) return@withContext Result.success()
 

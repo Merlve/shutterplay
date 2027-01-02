@@ -128,5 +128,6 @@ fun EpisodeEntity.toLocalItemImages(itemId: ItemId): ItemImages {
         backdrop = localImagePath(itemId, "backdrop"),
         showPrimary = localImagePath(seriesId, "primary"),
         showBackdrop = localImagePath(seriesId, "backdrop"),
+        showLogo = localImagePath(seriesId, "logo"),
     )
 }

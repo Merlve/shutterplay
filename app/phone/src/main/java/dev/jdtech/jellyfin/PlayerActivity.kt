@@ -60,6 +60,12 @@ import androidx.media3.ui.PlayerView
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
 import androidx.window.layout.WindowMetricsCalculator
+import coil3.SingletonImageLoader
+import coil3.request.Disposable as CoilDisposable
+import coil3.request.ImageRequest
+import coil3.request.allowHardware
+import coil3.size.Scale
+import coil3.toBitmap
 import com.google.android.material.color.DynamicColors
 import com.google.android.material.color.MaterialColors
 import dagger.hilt.android.AndroidEntryPoint
@@ -68,6 +74,7 @@ import dev.jdtech.jellyfin.core.presentation.ephyra.EphyraMotion
 import dev.jdtech.jellyfin.core.presentation.spoiler.LocalSpoilers
 import dev.jdtech.jellyfin.core.presentation.spoiler.Spoilers
 import dev.jdtech.jellyfin.databinding.ActivityPlayerBinding
+import dev.jdtech.jellyfin.domain.common.model.ItemId
 import dev.jdtech.jellyfin.domain.common.model.toItemId
 import dev.jdtech.jellyfin.domain.common.model.toMediaSourceId
 import dev.jdtech.jellyfin.domain.playback.rule.SleepTimerOption
@@ -92,8 +99,10 @@ import dev.jdtech.jellyfin.presentation.player.TrackSelectionDialogFragment
 import dev.jdtech.jellyfin.settings.domain.AppPreferences
 import dev.jdtech.jellyfin.settings.domain.models.Preference
 import dev.jdtech.jellyfin.utils.PlayerGestureHelper
+import dev.jdtech.jellyfin.utils.PlayerLogoImageView
 import dev.jdtech.jellyfin.utils.PreviewScrubListener
 import dev.jdtech.jellyfin.utils.SegmentTimeBar
+import dev.jdtech.jellyfin.utils.resolvePlayerLogoSource
 import android.content.Context
 import dev.jdtech.jellyfin.core.presentation.theme.withUiScale
 import dev.jdtech.jellyfin.utils.applySubtitleStyle
@@ -137,6 +146,9 @@ class PlayerActivity : BasePlayerActivity() {
         )[PlayerViewModel::class.java]
     }
     private var previewScrubListener: PreviewScrubListener? = null
+    private var logoDisposable: CoilDisposable? = null
+    private var loadedLogoKey: Pair<ItemId, Any>? = null
+    private var logoShownForItemId: ItemId? = null
     private var wasZoom: Boolean = false
 
     private lateinit var skipSegmentButton: Button
@@ -887,8 +899,41 @@ class PlayerActivity : BasePlayerActivity() {
         // created by the inflated exo_player_view.xml and exposed via the @id/exo_subtitles id.
         binding.playerView.subtitleView?.applySubtitleStyle(appPreferences)
 
+        val videoLogoImageView = binding.playerView.findViewById<PlayerLogoImageView>(R.id.video_logo)
         val videoNameTextView = binding.playerView.findViewById<TextView>(R.id.video_name)
         val seriesNameTextView = binding.playerView.findViewById<TextView>(R.id.video_series_name)
+        val fallbackTitleTextSizePx = videoNameTextView.textSize
+        val episodeSubtitleTextSizePx =
+            TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12f, resources.displayMetrics)
+        val maxLogoWidthPx =
+            TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 200f, resources.displayMetrics)
+                .toInt()
+        val maxLogoHeightPx =
+            TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 44f, resources.displayMetrics)
+                .toInt()
+
+        fun applyTitleDisplay(showLogo: Boolean, title: String, seriesName: String?) {
+            val isEpisode = seriesName != null
+            videoLogoImageView.isVisible = showLogo
+            videoLogoImageView.contentDescription = seriesName ?: title
+            if (showLogo) {
+                seriesNameTextView.isVisible = false
+                videoNameTextView.text = title
+                videoNameTextView.isVisible = isEpisode
+                videoNameTextView.setTextSize(
+                    TypedValue.COMPLEX_UNIT_PX,
+                    episodeSubtitleTextSizePx,
+                )
+                videoNameTextView.alpha = 0.88f
+            } else {
+                seriesNameTextView.text = seriesName
+                seriesNameTextView.isVisible = isEpisode
+                videoNameTextView.text = title
+                videoNameTextView.isVisible = true
+                videoNameTextView.setTextSize(TypedValue.COMPLEX_UNIT_PX, fallbackTitleTextSizePx)
+                videoNameTextView.alpha = 1f
+            }
+        }
 
         val audioButton = binding.playerView.findViewById<ImageButton>(R.id.btn_audio_track)
         val subtitleButton = binding.playerView.findViewById<ImageButton>(R.id.btn_subtitle)
@@ -979,11 +1024,82 @@ class PlayerActivity : BasePlayerActivity() {
                     viewModel.uiState.collect { uiState ->
                         Timber.d("$uiState")
                         uiState.apply {
-                            // Title
-                            videoNameTextView.text = currentItemTitle
-                            // CE (#452): the series name on its own line above.
-                            seriesNameTextView.text = currentItemSeriesName
-                            seriesNameTextView.isVisible = currentItemSeriesName != null
+                            // Title / logo: episodes use the show's logo with a small episode line
+                            // beneath; movies use their own logo. Falls back to text if missing or
+                            // on load error.
+                            val logoSource = resolvePlayerLogoSource(filesDir, currentItem)
+                            val logoKey =
+                                currentItem?.let { item ->
+                                    logoSource?.let { source -> item.itemId to source }
+                                }
+                            if (logoKey == null) {
+                                logoDisposable?.dispose()
+                                logoDisposable = null
+                                loadedLogoKey = null
+                                logoShownForItemId = null
+                                videoLogoImageView.setImageDrawable(null)
+                                applyTitleDisplay(
+                                    showLogo = false,
+                                    title = currentItemTitle,
+                                    seriesName = currentItemSeriesName,
+                                )
+                            } else if (logoKey != loadedLogoKey) {
+                                logoDisposable?.dispose()
+                                loadedLogoKey = logoKey
+                                logoShownForItemId = null
+                                applyTitleDisplay(
+                                    showLogo = false,
+                                    title = currentItemTitle,
+                                    seriesName = currentItemSeriesName,
+                                )
+                                val requestItemId = currentItem.itemId
+                                val request =
+                                    ImageRequest.Builder(this@PlayerActivity)
+                                        .data(logoSource)
+                                        .allowHardware(false)
+                                        .size(maxLogoWidthPx, maxLogoHeightPx)
+                                        .scale(Scale.FIT)
+                                        .target(
+                                            onSuccess = { image ->
+                                                if (loadedLogoKey == logoKey) {
+                                                    val bitmap =
+                                                        runCatching { image.toBitmap() }.getOrNull()
+                                                    if (bitmap != null) {
+                                                        videoLogoImageView.setImageBitmap(bitmap)
+                                                        logoShownForItemId = requestItemId
+                                                        val latest = viewModel.uiState.value
+                                                        applyTitleDisplay(
+                                                            showLogo = true,
+                                                            title = latest.currentItemTitle,
+                                                            seriesName =
+                                                                latest.currentItemSeriesName,
+                                                        )
+                                                    }
+                                                }
+                                            },
+                                            onError = {
+                                                if (loadedLogoKey == logoKey) {
+                                                    logoShownForItemId = null
+                                                    videoLogoImageView.setImageDrawable(null)
+                                                    val latest = viewModel.uiState.value
+                                                    applyTitleDisplay(
+                                                        showLogo = false,
+                                                        title = latest.currentItemTitle,
+                                                        seriesName = latest.currentItemSeriesName,
+                                                    )
+                                                }
+                                            },
+                                        )
+                                        .build()
+                                logoDisposable =
+                                    SingletonImageLoader.get(this@PlayerActivity).enqueue(request)
+                            } else {
+                                applyTitleDisplay(
+                                    showLogo = logoShownForItemId == currentItem?.itemId,
+                                    title = currentItemTitle,
+                                    seriesName = currentItemSeriesName,
+                                )
+                            }
 
                             // CE (#450): waiting for the network, with the controls up so Play
                             // (retry now) is at hand.
@@ -1853,6 +1969,8 @@ class PlayerActivity : BasePlayerActivity() {
         // survive across onStop/onStart (e.g. PiP, screen off) and are only safe to tear
         // down when the activity itself is being destroyed.
         previewScrubListener?.dispose()
+        logoDisposable?.dispose()
+        logoDisposable = null
         playerGestureHelper?.dispose()
         super.onDestroy()
     }

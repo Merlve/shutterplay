@@ -68,4 +68,6 @@ data class PlayerItem(
     val seasonId: ItemId? = null,
     /** Server URL, or a path relative to filesDir for downloaded items. */
     val artworkUri: Uri? = null,
+    /** Server URL, or a path relative to filesDir for the movie or series logo. */
+    val logoUri: String? = null,
 ) : Parcelable

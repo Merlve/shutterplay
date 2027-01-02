@@ -10,13 +10,14 @@
 
     <ImageButton
         android:id="@+id/btn_unlock"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
         android:layout_gravity="end"
-        android:background="@drawable/rounded_corner"
+        android:background="@drawable/player_circle_button_background"
         android:foreground="@drawable/ephyra_player_focus_ring"
         android:contentDescription="@string/select_playback_speed"
-        android:padding="16dp"
+        android:padding="10dp"
+        android:scaleType="fitCenter"
         android:layout_margin="8dp"
         android:src="@drawable/ic_unlock"
         app:tint="@android:color/white" />

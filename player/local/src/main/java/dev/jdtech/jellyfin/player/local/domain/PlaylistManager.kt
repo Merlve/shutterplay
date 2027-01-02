@@ -271,6 +271,7 @@ internal constructor(
             seriesId = if (this is Episode) seriesId else null,
             seasonId = if (this is Episode) seasonId else null,
             artworkUri = (images.primary ?: images.showPrimary)?.toUri(),
+            logoUri = if (this is Episode) images.showLogo else images.logo,
         )
     }
 
