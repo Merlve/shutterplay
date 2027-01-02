@@ -1,5 +1,8 @@
 package dev.jdtech.jellyfin.presentation.film.components
 
+import android.graphics.Bitmap
+import android.graphics.Color as AndroidColor
+import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -21,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -45,6 +49,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
@@ -55,6 +61,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -81,6 +88,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
+import coil3.request.allowHardware
+import coil3.toBitmap
 import dev.jdtech.jellyfin.core.R as CoreR
 import dev.jdtech.jellyfin.core.presentation.dummy.dummyMovies
 import dev.jdtech.jellyfin.core.presentation.spoiler.LocalSpoilers
@@ -97,7 +106,9 @@ import dev.jdtech.jellyfin.presentation.utils.LightStatusBarWhile
 import dev.jdtech.jellyfin.presentation.utils.rememberSafePadding
 import dev.jdtech.jellyfin.utils.copyOnLongClick
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.absoluteValue
+import kotlin.math.max
 import kotlinx.coroutines.flow.first
 
 internal const val HERO_AUTO_ADVANCE_MS = 5000L
@@ -107,6 +118,106 @@ internal const val HERO_LOGO_TAG = "home_hero_logo"
 private val HERO_LOGO_MAX_WIDTH = 260.dp
 private val HERO_LOGO_MIN_HEIGHT = 48.dp
 private val HERO_LOGO_MAX_HEIGHT = 76.dp
+private const val LOGO_SAMPLE_GRID = 32
+private const val LOGO_ALPHA_THRESHOLD = 64
+private const val LOGO_LIGHT_LUMINANCE_THRESHOLD = 0.72f
+private const val LOGO_DARK_LUMINANCE_THRESHOLD = 0.18f
+private const val LOGO_MONOCHROME_SATURATION_THRESHOLD = 0.22f
+private const val LOGO_METRICS_CACHE_LIMIT = 64
+
+internal enum class HeroLogoTreatment {
+    /** Logo already has good contrast against the background; render untouched. */
+    NONE,
+
+    /** Monochrome low-contrast logo (e.g. white on light, black on dark); tint to onBackground. */
+    TINT_ON_BACKGROUND,
+
+    /** Colorful low-contrast logo; keep colors and add a subtle contrast drop shadow behind it. */
+    DROP_SHADOW,
+}
+
+internal data class HeroLogoMetrics(val averageLuminance: Float, val averageSaturation: Float)
+
+private val heroLogoMetricsCache = ConcurrentHashMap<String, HeroLogoMetrics>()
+
+private fun cacheHeroLogoMetrics(uri: String, metrics: HeroLogoMetrics) {
+    if (heroLogoMetricsCache.size >= LOGO_METRICS_CACHE_LIMIT) {
+        heroLogoMetricsCache.clear()
+    }
+    heroLogoMetricsCache[uri] = metrics
+}
+
+internal fun measureHeroLogoMetrics(bitmap: Bitmap): HeroLogoMetrics? {
+    if (bitmap.isRecycled || bitmap.width <= 0 || bitmap.height <= 0) return null
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && bitmap.config == Bitmap.Config.HARDWARE) {
+        return null
+    }
+
+    val stepX = max(1, bitmap.width / LOGO_SAMPLE_GRID)
+    val stepY = max(1, bitmap.height / LOGO_SAMPLE_GRID)
+    var luminanceSum = 0f
+    var saturationSum = 0f
+    var weightSum = 0f
+
+    var y = 0
+    while (y < bitmap.height) {
+        var x = 0
+        while (x < bitmap.width) {
+            val pixel = bitmap.getPixel(x, y)
+            val alpha = AndroidColor.alpha(pixel)
+            if (alpha >= LOGO_ALPHA_THRESHOLD) {
+                val weight = alpha / 255f
+                val r = AndroidColor.red(pixel) / 255f
+                val g = AndroidColor.green(pixel) / 255f
+                val b = AndroidColor.blue(pixel) / 255f
+                val luminance = 0.2126f * r + 0.7152f * g + 0.0722f * b
+                val maxChannel = maxOf(r, g, b)
+                val minChannel = minOf(r, g, b)
+                val saturation =
+                    if (maxChannel > 0f) (maxChannel - minChannel) / maxChannel else 0f
+                luminanceSum += luminance * weight
+                saturationSum += saturation * weight
+                weightSum += weight
+            }
+            x += stepX
+        }
+        y += stepY
+    }
+
+    if (weightSum <= 0f) return null
+    return HeroLogoMetrics(
+        averageLuminance = luminanceSum / weightSum,
+        averageSaturation = saturationSum / weightSum,
+    )
+}
+
+internal fun chooseHeroLogoTreatment(
+    metrics: HeroLogoMetrics?,
+    darkTheme: Boolean,
+): HeroLogoTreatment {
+    if (metrics == null) return HeroLogoTreatment.NONE
+    return if (!darkTheme) {
+        if (metrics.averageLuminance >= LOGO_LIGHT_LUMINANCE_THRESHOLD) {
+            if (metrics.averageSaturation <= LOGO_MONOCHROME_SATURATION_THRESHOLD) {
+                HeroLogoTreatment.TINT_ON_BACKGROUND
+            } else {
+                HeroLogoTreatment.DROP_SHADOW
+            }
+        } else {
+            HeroLogoTreatment.NONE
+        }
+    } else {
+        if (metrics.averageLuminance <= LOGO_DARK_LUMINANCE_THRESHOLD) {
+            if (metrics.averageSaturation <= LOGO_MONOCHROME_SATURATION_THRESHOLD) {
+                HeroLogoTreatment.TINT_ON_BACKGROUND
+            } else {
+                HeroLogoTreatment.DROP_SHADOW
+            }
+        } else {
+            HeroLogoTreatment.NONE
+        }
+    }
+}
 
 internal fun heroLogoUri(item: Item): String? =
     when (item) {
@@ -293,7 +404,12 @@ private fun HomeHeroSliderContent(
                 loader.enqueue(ImageRequest.Builder(context).data(nextUri).build())
             }
         heroLogoUri(nextItem)?.resolveIn(context)?.let { nextLogoUri ->
-            loader.enqueue(ImageRequest.Builder(context).data(nextLogoUri).build())
+            loader.enqueue(
+                ImageRequest.Builder(context)
+                    .data(nextLogoUri)
+                    .allowHardware(false)
+                    .build(),
+            )
         }
     }
 
@@ -430,6 +546,18 @@ private fun HomeHeroSlide(
     val metadata = remember(item) { extractHeroMetadata(item) }
     val logoUri = remember(item) { heroLogoUri(item) }
     var logoFailed by remember(item.id, logoUri) { mutableStateOf(false) }
+    var logoMetrics by
+        remember(item.id, logoUri) { mutableStateOf(logoUri?.let { heroLogoMetricsCache[it] }) }
+    val logoRequest =
+        remember(context, logoUri) {
+            logoUri?.let {
+                ImageRequest.Builder(context)
+                    .data(it.resolveIn(context))
+                    .allowHardware(false)
+                    .build()
+            }
+        }
+    val logoTreatment = chooseHeroLogoTreatment(logoMetrics, darkTheme)
 
     Box(
         modifier =
@@ -500,19 +628,58 @@ private fun HomeHeroSlide(
                     },
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            if (logoUri != null && !logoFailed) {
-                AsyncImage(
-                    model = logoUri.resolveIn(context),
-                    contentDescription = item.name,
-                    contentScale = ContentScale.Fit,
-                    alignment = Alignment.BottomStart,
-                    onError = { logoFailed = true },
-                    modifier =
-                        Modifier.widthIn(max = HERO_LOGO_MAX_WIDTH)
-                            .fillMaxWidth()
-                            .heightIn(min = HERO_LOGO_MIN_HEIGHT, max = HERO_LOGO_MAX_HEIGHT)
-                            .testTag(HERO_LOGO_TAG),
-                )
+            if (logoRequest != null && !logoFailed) {
+                val logoModifier =
+                    Modifier.widthIn(max = HERO_LOGO_MAX_WIDTH)
+                        .fillMaxWidth()
+                        .heightIn(min = HERO_LOGO_MIN_HEIGHT, max = HERO_LOGO_MAX_HEIGHT)
+                val tintFilter =
+                    if (logoTreatment == HeroLogoTreatment.TINT_ON_BACKGROUND) {
+                        ColorFilter.tint(MaterialTheme.colorScheme.onBackground)
+                    } else {
+                        null
+                    }
+                Box {
+                    if (logoTreatment == HeroLogoTreatment.DROP_SHADOW) {
+                        val shadowColor =
+                            if (darkTheme) Color.White.copy(alpha = 0.45f)
+                            else Color.Black.copy(alpha = 0.45f)
+                        AsyncImage(
+                            model = logoRequest,
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            alignment = Alignment.BottomStart,
+                            colorFilter = ColorFilter.tint(shadowColor),
+                            modifier =
+                                logoModifier
+                                    .offset(y = 1.5.dp)
+                                    .blur(4.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded),
+                        )
+                    }
+                    AsyncImage(
+                        model = logoRequest,
+                        contentDescription = item.name,
+                        contentScale = ContentScale.Fit,
+                        alignment = Alignment.BottomStart,
+                        colorFilter = tintFilter,
+                        onSuccess = { state ->
+                            val uri = logoUri ?: return@AsyncImage
+                            if (logoMetrics == null) {
+                                val measured =
+                                    runCatching {
+                                            measureHeroLogoMetrics(state.result.image.toBitmap())
+                                        }
+                                        .getOrNull()
+                                if (measured != null) {
+                                    cacheHeroLogoMetrics(uri, measured)
+                                    logoMetrics = measured
+                                }
+                            }
+                        },
+                        onError = { logoFailed = true },
+                        modifier = logoModifier.testTag(HERO_LOGO_TAG),
+                    )
+                }
             } else {
                 Text(
                     text = item.name,

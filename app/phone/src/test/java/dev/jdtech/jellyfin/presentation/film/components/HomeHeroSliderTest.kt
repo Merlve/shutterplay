@@ -2,6 +2,7 @@ package dev.jdtech.jellyfin.presentation.film.components
 
 import android.app.Application
 import android.graphics.Bitmap
+import android.graphics.Color as AndroidColor
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.getValue
@@ -269,4 +270,59 @@ class HomeHeroSliderTest {
             onNodeWithText("You're Nothing Special", useUnmergedTree = true).assertDoesNotExist()
             onNodeWithText("5.6").assertIsDisplayed()
         }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `logo contrast treatment adapts white, bright colorful, dark and transparent logos`() {
+        fun solidBitmap(color: Int): Bitmap =
+            Bitmap.createBitmap(32, 16, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
+
+        val whiteMetrics = measureHeroLogoMetrics(solidBitmap(AndroidColor.WHITE))
+        assertEquals(
+            HeroLogoTreatment.TINT_ON_BACKGROUND,
+            chooseHeroLogoTreatment(whiteMetrics, darkTheme = false),
+        )
+        assertEquals(
+            HeroLogoTreatment.NONE,
+            chooseHeroLogoTreatment(whiteMetrics, darkTheme = true),
+        )
+
+        val brightYellowMetrics =
+            measureHeroLogoMetrics(solidBitmap(AndroidColor.rgb(255, 244, 128)))
+        assertEquals(
+            HeroLogoTreatment.DROP_SHADOW,
+            chooseHeroLogoTreatment(brightYellowMetrics, darkTheme = false),
+        )
+        assertEquals(
+            HeroLogoTreatment.NONE,
+            chooseHeroLogoTreatment(brightYellowMetrics, darkTheme = true),
+        )
+
+        val redMetrics = measureHeroLogoMetrics(solidBitmap(AndroidColor.rgb(200, 30, 30)))
+        assertEquals(
+            HeroLogoTreatment.NONE,
+            chooseHeroLogoTreatment(redMetrics, darkTheme = false),
+        )
+        assertEquals(
+            HeroLogoTreatment.NONE,
+            chooseHeroLogoTreatment(redMetrics, darkTheme = true),
+        )
+
+        val blackMetrics = measureHeroLogoMetrics(solidBitmap(AndroidColor.BLACK))
+        assertEquals(
+            HeroLogoTreatment.NONE,
+            chooseHeroLogoTreatment(blackMetrics, darkTheme = false),
+        )
+        assertEquals(
+            HeroLogoTreatment.TINT_ON_BACKGROUND,
+            chooseHeroLogoTreatment(blackMetrics, darkTheme = true),
+        )
+
+        val transparentMetrics = measureHeroLogoMetrics(solidBitmap(AndroidColor.TRANSPARENT))
+        assertNull(transparentMetrics)
+        assertEquals(
+            HeroLogoTreatment.NONE,
+            chooseHeroLogoTreatment(transparentMetrics, darkTheme = false),
+        )
+    }
 }
