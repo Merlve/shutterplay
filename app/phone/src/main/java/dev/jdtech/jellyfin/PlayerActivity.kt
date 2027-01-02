@@ -1052,7 +1052,7 @@ class PlayerActivity : BasePlayerActivity() {
                                     title = currentItemTitle,
                                     seriesName = currentItemSeriesName,
                                 )
-                                val requestItemId = currentItem.itemId
+                                val requestItemId = logoKey.first
                                 val request =
                                     ImageRequest.Builder(this@PlayerActivity)
                                         .data(logoSource)
